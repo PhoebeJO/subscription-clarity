@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "訂閱明白",
+  "version": "0.1.0",
+  "description": "在訂閱頁旁直接看到扣款、取消、退款與個資風險。課堂專題原型。",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "訂閱明白：分析這一頁", "default_icon": { "16": "icons/16.png", "48": "icons/48.png" } },
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "permissions": ["sidePanel", "activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "https://*.netflix.com/*",
+    "https://*.disneyplus.com/*",
+    "https://*.spotify.com/*",
+    "https://www.youtube.com/*",
+    "https://*.kkbox.com/*",
+    "https://*.foodpanda.com.tw/*"
+  ],
+  "optional_host_permissions": ["https://*/*"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.netflix.com/*",
+        "https://*.disneyplus.com/*",
+        "https://*.spotify.com/*",
+        "https://www.youtube.com/premium*",
+        "https://www.youtube.com/paid_memberships*",
+        "https://www.youtube.com/t/terms_paidservice*",
+        "https://*.kkbox.com/*",
+        "https://*.foodpanda.com.tw/*"
+      ],
+      "js": ["engine.js", "sites.js", "badge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

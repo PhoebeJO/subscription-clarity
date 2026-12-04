@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 編輯器與系統
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Chrome 打包產物（私鑰不要上傳）
+*.crx
+*.pem
+*.zip
+
+# 暫存
+_*.html
+*.tmp

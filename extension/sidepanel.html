@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>訂閱明白</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+<header class="top"><b class="brand"><i>訂</i>訂閱明白</b><span id="host" class="host"></span></header>
+
+<main>
+  <section id="msg" class="msg hide" role="status"></section>
+
+  <section id="result" class="hide">
+    <div class="label" id="label">
+      <div class="lab-h"><div class="score"><div><b id="score" class="num"></b><span id="lv"></span></div></div>
+        <div><div class="svc" id="svc"></div><p class="verdict" id="verdict"></p></div></div>
+      <div class="lab-t" id="countdown"></div>
+    </div>
+    <p class="small" id="srcLine"></p>
+    <div class="row"><button id="pageBtn" class="hide">改用這一頁的文字分析</button><button id="libBtn" class="hide">改看條款庫整理</button><button id="reload">重新讀取</button><button id="addCmp" class="pri">加入比較</button></div>
+    <p class="small" id="cmpMsg" role="status"></p>
+
+    <h2>扣款與取消</h2>
+    <div id="g1"></div>
+    <h2>個資與使用權限</h2>
+    <div id="g2"></div>
+
+    <h2>最晚取消日</h2>
+    <div class="panel">
+      <div class="grid2">
+        <label for="rStart">開始訂閱（或試用）日<input type="date" id="rStart"></label>
+        <label for="rTrial">試用天數<input type="number" id="rTrial" min="0" max="366"></label>
+        <label for="rCycle">收費週期<select id="rCycle"><option value="m">每月</option><option value="q">每季</option><option value="y">每年</option><option value="w">每週</option></select></label>
+        <label for="rHours">到期前幾小時取消<input type="number" id="rHours" min="0" max="2160"></label>
+      </div>
+      <div class="dates" id="dates"></div>
+      <div class="row"><button class="pri" id="icsBtn">下載行事曆檔</button><a id="gcal" target="_blank" rel="noopener">Google 日曆</a><button id="saveBtn">加入我的訂閱</button></div>
+      <p class="small" id="rMsg" role="status"></p>
+    </div>
+
+    <h2>問條款</h2>
+    <div class="chips" id="chips"></div>
+    <form id="qaForm" class="row"><input id="q" placeholder="例如：現在取消可以拿回錢嗎？" aria-label="輸入問題"><button class="pri">問</button></form>
+    <div id="answers" aria-live="polite"></div>
+  </section>
+
+  <h2 id="compare">比較</h2>
+  <div class="panel">
+    <p class="small" style="margin:0 0 8px">在兩個服務的頁面各按一次「加入比較」，或直接從選單挑條款庫、我的訂閱。黃底是兩邊不同的地方。</p>
+    <label class="cl" for="cA">A<select id="cA"></select></label>
+    <label class="cl" for="cB">B<select id="cB"></select></label>
+    <p class="verdict" id="cmpSum"></p>
+    <div id="cmpList"></div>
+    <div class="row"><button id="cmpClear">清空比較清單</button></div>
+  </div>
+
+  <h2>我的訂閱</h2>
+  <div id="mine"></div>
+
+  <p class="foot">規則分析在你的瀏覽器裡進行，頁面文字不會上傳。結果僅供閱讀條款時參考，不構成法律意見，實際規則以服務商官方條款與帳戶頁為準。消費爭議可撥 1950。<br><a href="https://claude.ai/artifact/AE99Pw3w5a5dDTRAFv4WkW" target="_blank" rel="noopener">在網站版開啟（方案比較、截圖讀字）</a></p>
+</main>
+<script src="engine.js"></script>
+<script src="sites.js"></script>
+<script src="sidepanel.js"></script>
+</body>
+</html>
