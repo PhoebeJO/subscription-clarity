@@ -19,15 +19,15 @@
     host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647';
     const root = host.attachShadow({ mode: 'closed' });
     root.innerHTML = `<style>
-      .b{font:14px/1.45 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:#0b0f0d;background:#fff;border:2px solid #0b0f0d;border-radius:12px;box-shadow:0 6px 24px rgb(0 0 0/.25);width:300px;overflow:hidden}
-      .h{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#00a86b;color:#fff;font-weight:700}
-      .s{width:42px;height:42px;border-radius:50%;background:#fff;color:#0b0f0d;border:5px solid ${col};display:grid;place-items:center;font-weight:800;flex:none}
-      .t{flex:1;min-width:0}.t small{display:block;font-weight:500;opacity:.9;font-size:12px}
-      .x{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;line-height:1;padding:4px}
+      .b{font:14px/1.5 "Segoe UI","Microsoft JhengHei UI","Noto Sans TC","PingFang TC",system-ui,sans-serif;color:#151c19;background:#fff;border:1px solid #c9d0cc;border-radius:10px;box-shadow:0 8px 28px rgb(0 0 0/.16);width:300px;overflow:hidden}
+      .h{display:flex;align-items:center;gap:10px;padding:12px;background:#fff;color:#151c19;font-weight:600;border-bottom:1px solid #e2e6e4}
+      .s{width:42px;height:42px;border-radius:50%;background:#fff;color:#0b0f0d;border:4px solid ${col};display:grid;place-items:center;font-weight:600;flex:none;font-variant-numeric:tabular-nums}
+      .t{flex:1;min-width:0}.t small{display:block;font-weight:400;color:#5d6863;font-size:12px}
+      .x{background:none;border:0;color:#5d6863;font-size:20px;cursor:pointer;line-height:1;padding:4px}
       .v{padding:10px 12px;margin:0}
       .r{display:flex;gap:8px;padding:0 12px 12px}
-      button.o{flex:1;min-height:36px;border-radius:8px;border:0;background:#0b0f0d;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-      .n{padding:0 12px 10px;font-size:12px;color:#4b5751}
+      button.o{flex:1;min-height:36px;border-radius:6px;border:0;background:#0b7a52;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+      .n{padding:0 12px 10px;font-size:12px;color:#5d6863}
     </style>
     <div class="b" role="complementary" aria-label="訂閱明白">
       <div class="h"><div class="s"></div><div class="t"><span class="nm"></span><small></small></div><button class="x" aria-label="一週內不再顯示">×</button></div>
