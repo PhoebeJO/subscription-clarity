@@ -108,7 +108,7 @@ function show(a, mode) {
   $('#rCycle').value = a.X.cycle || 'm';
   $('#rHours').value = a.X.hours || 24;
   $('#s3t').textContent = `什麼時候要取消 ${a.name}？`;
-  if (changed) { $('#answers').innerHTML = ''; go(1); } else go(step);
+  if (changed) { $('#answers').innerHTML = ''; ansSync(); go(1); } else go(step);
   remind();
 }
 
@@ -266,15 +266,20 @@ $('#chips').innerHTML = SC.QUICK.map(q => `<button type="button">${esc(q)}</butt
 function ask(q) {
   q = q.trim(); if (!q || !cur) return;
   const hit = SC.INT.find(([, re]) => re.test(q));
-  const d = document.createElement('div'); d.className = 'ans';
+  [...$('#answers').children].forEach(x => { if (x.dataset.q === q) x.remove(); });
+  const d = document.createElement('div'); d.className = 'ans'; d.dataset.q = q;
+  const who = `<div class="who"><span>你問：${esc(q)}</span><button type="button" class="rm" data-rm aria-label="刪除這個回答" title="刪除這個回答">×</button></div>`;
   if (hit) {
     const k = hit[0], o = cur.F[k], lab = SC.FIELDS.find(x => x[0] === k)[1];
-    d.innerHTML = `<div class="who">你問：${esc(q)}</div><b>${esc(lab)}：</b>${esc(o.v)} <span class="bd c-${o.c}">${SC.CL[o.c]}</span>${o.q ? `<blockquote>${esc(o.q)}</blockquote>` : ''}`;
+    d.innerHTML = `${who}<b>${esc(lab)}：</b>${esc(o.v)} <span class="bd c-${o.c}">${SC.CL[o.c]}</span>${o.q ? `<blockquote>${esc(o.q)}</blockquote>` : ''}`;
   } else {
-    d.innerHTML = `<div class="who">你問：${esc(q)}</div>這題判斷不了，試試「退款」「取消期限」「第三方」等說法，或到網站版請 Claude 回答。`;
+    d.innerHTML = `${who}這題判斷不了，試試「退款」「取消期限」「第三方」等說法，或到網站版請 Claude 回答。`;
   }
-  $('#answers').prepend(d);
+  $('#answers').prepend(d); ansSync();
 }
+function ansSync() { const n = $('#answers').children.length; $('#ansBar').classList.toggle('hide', n < 2); $('#ansN').textContent = `${n} 個回答`; }
+$('#answers').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { b.closest('.ans').remove(); ansSync(); } });
+$('#ansClear').addEventListener('click', () => { $('#answers').innerHTML = ''; ansSync(); });
 $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
 $('#qaForm').addEventListener('submit', e => { e.preventDefault(); ask($('#q').value); $('#q').value = ''; });
 

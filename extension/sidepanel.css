@@ -95,6 +95,11 @@ blockquote{margin:4px 0 0;padding:4px 8px;border-left:2px solid var(--line2);bac
 .watch{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px}
 .watch li{font-size:12px;font-weight:600;padding:1px 8px;border-radius:4px;background:var(--pk);color:var(--pkk)}
 .watch li.none{background:var(--emt);color:var(--emk)}
+.ansbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.ansbar button{min-height:28px;padding:2px 12px;font-size:13px}
+.ans .who{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ans .rm{flex:none;min-height:28px;width:28px;padding:0;border:0;background:transparent;color:var(--mut);font-size:18px;line-height:1;border-radius:4px}
+.ans .rm:hover{background:var(--card);color:var(--ink)}
 /* guided tour */
 .help{flex:none;min-height:28px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:500}
 .tour-veil{position:fixed;inset:0;z-index:50}

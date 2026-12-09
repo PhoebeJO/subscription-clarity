@@ -157,7 +157,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--e
 #terms{min-height:140px}
 /* step 2 */
 .s2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:36px;align-items:start}
-.ask{position:sticky;top:136px}
+.ask{position:sticky;top:136px;max-height:calc(100vh - 152px);overflow-y:auto;overscroll-behavior:contain}
 .gh{font-size:18px;margin:36px 0 8px}
 .fl{border-top:1px solid var(--line2)}
 .fr{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:4px 16px;padding:14px 2px;border-bottom:1px solid var(--line);align-items:baseline}
@@ -167,6 +167,12 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--e
 .fr .more summary{cursor:pointer;width:max-content;max-width:100%}
 .fr.c-row-m .v{color:var(--mut)}
 #answers .ans:first-child{margin-top:14px}
+.ansbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
+.ansbar button{min-height:32px;padding:2px 12px;font-size:13px}
+.ans .who{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ans .rm{flex:none;min-height:28px;width:28px;padding:0;border:0;background:transparent;color:var(--mut);font-size:18px;line-height:1;border-radius:4px}
+.ans .rm:hover{background:var(--card);color:var(--ink)}
+
 /* step 3 */
 .s3{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}
 .act{display:grid;gap:10px}
@@ -276,6 +282,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--e
         <p class="small" style="margin:0 0 4px">用自己的話問，回答會附原文。</p>
         <div class="chips" id="chips"></div>
         <form id="qaForm" class="row"><input id="q" placeholder="例如：現在取消可以拿回錢嗎？" style="flex:1 1 180px" aria-label="輸入問題"><button class="pri">問</button></form>
+        <div class="ansbar hide" id="ansBar"><span class="small" id="ansN"></span><button type="button" id="ansClear">全部清除</button></div>
         <div id="answers" aria-live="polite"></div>
       </aside>
     </div>
@@ -639,7 +646,10 @@ function cmpUI(){const it=cmpItems();
 const INT=[['refund',/(退款|退費|退錢|拿回|拿得回|還錢|退還|按比例|要回)/],['deadline',/(何時|什麼時候|多久前|期限|截止|來得及|最晚|幾天前|幾小時前|不被扣|不會被扣|不被收費|避免扣款)/],['cancel',/(哪裡取消|怎麼取消|如何取消|取消方式|在哪|退訂|解約|怎麼停|取消入口)/],['price',/(多少|價格|費用|月費|年費|收費|要付|貴|錢)/],['trial',/(試用|免費)/],['renew',/(自動|續訂|續約|續費)/],['ai',/(AI|ＡＩ|訓練|模型|機器學習|人工智慧)/i],['third',/(第三方|分享|給別人|外送員|合作|廣告|揭露|看到我|賣給|提供給)/],['retain',/(保存|保留|留存|存多久)/],['del',/(刪除|刪掉|刪帳|移除)/],['collect',/(蒐集|收集|哪些資料|個資)/]];
 const QUICK=['何時取消才不會被收費？','訂閱要付多少？','到哪裡取消？','現在取消可以拿回錢嗎？','會用於 AI 訓練嗎？','會分享給第三方嗎？','資料保存多久？','怎麼申請刪除個資？'];
 $('#chips').innerHTML=QUICK.map(q=>`<button type="button">${q}</button>`).join('');
-function addAns(q,html){const d=document.createElement('div');d.className='ans';d.innerHTML=`<div class="who">你問：${esc(q)}</div>${html}`;$('#answers').prepend(d);return d}
+function addAns(q,html){[...$('#answers').children].forEach(x=>{if(x.dataset.q===q)x.remove()});const d=document.createElement('div');d.className='ans';d.dataset.q=q;d.innerHTML=`<div class="who"><span>你問：${esc(q)}</span><button type="button" class="rm" data-rm aria-label="刪除這個回答" title="刪除這個回答">×</button></div>${html}`;$('#answers').prepend(d);ansSync();d.scrollIntoView({block:'nearest',behavior:'smooth'});return d}
+function ansSync(){const n=$('#answers').children.length;$('#ansBar').classList.toggle('hide',n<2);$('#ansN').textContent=`${n} 個回答`}
+$('#answers').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){b.closest('.ans').remove();ansSync()}});
+$('#ansClear').addEventListener('click',()=>{$('#answers').innerHTML='';ansSync()});
 async function ask(q){q=q.trim();if(!q)return;if(!cur){addAns(q,'請先在上方分析一份條款。');return}
   const hit=INT.find(([,re])=>re.test(q));
   if(hit){const k=hit[0],o=cur.F[k],lab=FIELDS.find(x=>x[0]===k)[1];addAns(q,`<b>${esc(lab)}：</b>${esc(o.v)} <span class="bd c-${o.c}">${CL[o.c]}</span>${o.q?`<blockquote>${esc(o.q)}</blockquote>`:''}<div class="small" style="margin-top:6px">判斷方式：同義詞規則</div>`);return}
