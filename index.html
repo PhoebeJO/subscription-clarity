@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>訂閱明白 2.0</title>
-<meta name="claude:search" content="訂閱條款檢查工具，分三步：選服務或貼條款、看風險標示和 11 項扣款與個資重點、算出最晚取消日並加到行事曆。第一次開啟會有聚光燈逐步導覽，標頭的「怎麼用」可以重看。白色簡潔標頭、細線步驟列、圓形風險分數和服務卡片，Inter 與思源黑體排版，另有我的訂閱清單與兩方案並排比較。類似訂閱管理或條款摘要小幫手。">
+<meta name="claude:search" content="訂閱條款檢查工具，分三步：選服務或貼條款、看要注意的項目和 11 項扣款與個資重點、算出最晚取消日並加到行事曆。第一次開啟會有聚光燈逐步導覽，標頭的「怎麼用」可以重看。白色簡潔標頭、細線步驟列、要注意項目數和服務卡片，Inter 與思源黑體排版，另有我的訂閱清單與兩方案並排比較。類似訂閱管理或條款摘要小幫手。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work tool, calm and exact, like a bank's statement or a well-set report
    IDEA a pharmacy label for a subscription: the dose is the price, the warnings are the traps
-   PICTURE the risk label: score, one-line verdict, a timeline from today to the next charge
+   PICTURE the label: count of items to watch and their list, one-line verdict, a timeline from today to the next charge
    COLOUR white ground, near-black ink, one deep green #0b7a52 for actions, pink and amber only for warnings
    TYPE Inter for Latin and figures + Noto Sans TC for Chinese, weights 400/500/700 only
    LAYOUT quiet white header with underlined tabs, a thin step indicator, content in a 1200px column; phone stacks */
@@ -176,6 +176,9 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--e
 .dt b{font-size:clamp(26px,3.2vw,36px)}
 @media(max-width:900px){.s2,.s3,.s1-low{grid-template-columns:minmax(0,1fr)}.ask{position:static}}
 @media(max-width:600px){header.top .wrap{gap:0;min-height:52px}.brand{padding:10px 0 2px}nav.tabs{width:100%}nav.tabs button{flex:1;padding:0 4px;font-size:14px;min-height:44px}.stepbar{position:static}.steps button,.steps li+li button{flex-direction:column;gap:2px;font-size:13px;padding:6px 2px;justify-content:center;min-height:56px}.steps li+li::before{display:none}.fr .bd{grid-column:2;grid-row:1}.fr{grid-template-columns:minmax(0,1fr) auto}.fr .k{grid-column:1}.fr .v{grid-column:1/3}.fr .more{grid-column:1/3}.dates{grid-template-columns:repeat(3,minmax(0,1fr))}.dt{padding:10px}.dt b{font-size:22px}.dt .small{font-size:12px}}
+.watch{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.watch li{font-size:13px;font-weight:600;padding:2px 10px;border-radius:4px;background:var(--pk);color:var(--pkk)}
+.lv-lo .watch li{background:var(--am);color:var(--amk)}
 /* guided tour */
 .help{background:transparent;border:1px solid var(--line2);border-radius:99px;min-height:34px;padding:2px 14px;font-size:14px;font-weight:500;color:var(--ink)}
 .help:hover{border-color:var(--ink)}
@@ -311,7 +314,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--e
   <h1>我的訂閱</h1>
   <p class="lead">只存在這台裝置的瀏覽器裡，不會傳到任何伺服器。</p>
   <div class="tot" id="tot"></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>服務</th><th class="r">每期</th><th class="r">約每月</th><th class="r">下次扣款</th><th class="r">最晚取消</th><th class="r">風險</th><th></th></tr></thead><tbody id="mineBody"></tbody></table></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>服務</th><th class="r">每期</th><th class="r">約每月</th><th class="r">下次扣款</th><th class="r">最晚取消</th><th>要注意</th><th></th></tr></thead><tbody id="mineBody"></tbody></table></div>
 </div></section>
 
 <section id="v-cmp" class="view band hide"><div class="wrap">
@@ -524,15 +527,18 @@ function analyze(text,name){
   return{name,text,F,X};
 }
 const CY={m:'月',q:'季',y:'年',w:'週'},PERM={m:1,q:1/3,y:1/12,w:52/12};
-function risk(a){const{F,X}=a;let r=0;
-  if(F.renew.c!=='m'&&F.renew.v.startsWith('不'))r+=0;else r+=25*(X.renew??.5);
-  if(X.trialDays)r+=10;
-  r+=15*(X.noRefund||0);
-  if(F.deadline.c==='m')r+=10;else if((X.hours||0)>=72)r+=10;else r+=4;
-  if(F.cancel.c==='m')r+=15;
-  r+=8*(X.ai||0)+10*(X.third||0)+4*(X.retain||0)+3*(X.del||0);
-  return Math.min(100,Math.round(r))}
-function level(r){return r>=60?['hi','高風險']:r>=35?['mid','中度風險']:['lo','低風險']}
+// 要注意的項目：只列條款明寫的不利規定，或該寫卻沒寫的扣款／取消資訊（不加權、不打總分）
+function watch(a){const F=a.F,X=a.X||{},w=[];
+  const renew=X.renew!=null?X.renew>=.6:(F.renew.c!=='m'&&!F.renew.v.startsWith('不'));
+  if(renew)w.push(X.trialDays?`試用 ${X.trialDays} 天後自動扣款`:'會自動續訂');
+  if(F.refund.c==='m')w.push('沒寫退款規則');else if((X.noRefund??0)>=.8)w.push('扣款後通常不退');
+  if(F.deadline.c==='m')w.push('沒寫取消期限');else if((X.hours||0)>=72)w.push(`要提前 ${Math.round(X.hours/24)} 天取消`);
+  if(F.cancel.c==='m')w.push('沒寫怎麼取消');
+  if((X.ai??0)>=1)w.push('會拿資料訓練 AI');
+  if((X.third??0)>=1)w.push('個資可能給其他公司');
+  return w}
+function risk(a){return watch(a).length}
+function level(n){return[n>=4?'hi':n>=2?'mid':'lo','項要注意']}
 function verdict(a){const{F,X}=a,p=[];
   if(X.trialDays)p.push(`試用 ${X.trialDays} 天後`+(X.price?`開始扣 NT$${X.price.toLocaleString()}／${CY[X.cycle]}`:'開始收費'));
   else if(X.price)p.push(`每${CY[X.cycle]} NT$${X.price.toLocaleString()}`);
@@ -574,7 +580,7 @@ function render(){const a=cur,r=a.risk,[lv,lt]=level(r);
   const s=sched(),t0=today(),span=Math.max(1,days(t0,s.charge)),pos=d=>Math.max(0,Math.min(100,days(t0,d)/span*100));
   const left=days(t0,s.latest);
   const L=$('#label');L.className='label lv-'+lv;
-  L.innerHTML=`<div class="lab-h"><div class="score"><div><b class="num">${r}</b><span>${lt}</span></div></div><div><div class="svc">${esc(a.name||'未命名服務')}${a.tag?` · ${esc(a.tag)}`:''}</div><p class="verdict">${esc(verdict(a))}</p></div></div>
+  L.innerHTML=`<div class="lab-h"><div class="score"><div><b class="num">${r}</b><span>${lt}</span></div></div><div><div class="svc">${esc(a.name||'未命名服務')}${a.tag?` · ${esc(a.tag)}`:''}</div><p class="verdict">${esc(verdict(a))}</p>${(w=>w.length?`<ul class="watch">${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="small">條款裡沒有特別要注意的規定。</p>')(watch(a))}</div></div>
   <div class="lab-t"><b>${left>=0?`距離最晚取消還有 <span class="num">${left}</span> 天`:'已過最晚取消日，下期才能取消'}</b>
    <div class="tl" aria-hidden="true"><div class="bar"></div><div class="safe" style="width:${pos(s.latest)}%"></div><div class="pt" style="left:0%"></div><div class="pt" style="left:${pos(s.latest)}%"></div><div class="pt" style="left:100%"></div><span class="tx l" style="left:0">今天 ${fmt(t0)}</span><span class="tx up" style="left:${Math.min(75,Math.max(25,pos(s.latest)))}%">最晚取消 ${fmt(s.latest)}</span><span class="tx r" style="left:100%">扣款 ${fmt(s.charge)}</span></div></div>
   <div class="lab-f"><div><small>每期金額</small><b class="num">${a.X.price?'NT$'+a.X.price.toLocaleString():'未列'}</b></div><div><small>自動續訂</small><b>${esc(a.F.renew.v.split('，')[0].split('：')[0])}</b></div><div><small>退款</small><b>${a.X.noRefund===1?'通常不退':a.F.refund.c==='m'?'未提及':'有規定'}</b></div></div>`;
@@ -599,22 +605,22 @@ function ics(){const s=sched(),nm=cur?.name||'訂閱',d=x=>`${x.getFullYear()}${
 
 // my subscriptions
 function seed(){const out=[];for(const id of['netflix','spotify']){const p=LIB.find(x=>x.id===id),a=libAnalysis(p);if(id==='netflix')a.X.trialDays=0;const st=addD(today(),id==='spotify'?-80:-20);const tr=a.X.trialDays||0;let ch=tr?addD(st,tr):addC(st,a.X.cycle);const hh=Math.max(a.X.hours||24,24)*36e5;let k=1;while(!tr&&ch.getTime()-hh<today().getTime()){k++;ch=addC(st,a.X.cycle,k)}const lt=new Date(ch.getTime()-hh);
-  out.push({id:id+'-s',name:p.name,sample:1,price:a.X.price||0,cycle:a.X.cycle||'m',charge:ymd(ch),latest:ymd(new Date(lt.getFullYear(),lt.getMonth(),lt.getDate())),risk:a.risk,F:a.F})}return out}
+  out.push({id:id+'-s',name:p.name,sample:1,price:a.X.price||0,cycle:a.X.cycle||'m',charge:ymd(ch),latest:ymd(new Date(lt.getFullYear(),lt.getMonth(),lt.getDate())),risk:a.risk,F:a.F,X:a.X})}return out}
 let mine=load()||seed();
 function mineUI(){const t0=today();const rows=mine.slice().sort((a,b)=>a.latest<b.latest?-1:1);
   const mon=mine.reduce((s,x)=>s+x.price*PERM[x.cycle],0);const soon=mine.filter(x=>{const d=days(t0,pd(x.latest));return d>=0&&d<=7}).length;
   $('#tot').innerHTML=`<div><small>每月約花</small><b class="num">NT$${Math.round(mon).toLocaleString()}</b></div><div><small>一年約</small><b class="num">NT$${Math.round(mon*12).toLocaleString()}</b></div><div><small>7 天內要決定</small><b class="num">${soon} 項</b></div>`;
-  $('#mineBody').innerHTML=rows.length?rows.map(x=>{const d=days(t0,pd(x.latest));return `<tr><td data-l="服務"><b>${esc(x.name)}</b>${x.sample?'<span class="tag">範例</span>':''}</td><td class="r" data-l="每期">NT$${(+x.price).toLocaleString()}／${CY[x.cycle]}</td><td class="r" data-l="約每月">NT$${Math.round(x.price*PERM[x.cycle]).toLocaleString()}</td><td class="r" data-l="下次扣款">${fmt(pd(x.charge))}</td><td class="r" data-l="最晚取消"><b>${fmt(pd(x.latest))}</b>（${d>=0?d+' 天':'已過'}）</td><td class="r" data-l="風險">${x.risk}</td><td class="r" data-l=""><button data-del="${esc(x.id)}" style="min-height:36px;padding:4px 10px">移除</button></td></tr>`}).join(''):'<tr><td colspan="7" class="small">還沒有訂閱。檢查完一個服務後，在第 3 步按「加入我的訂閱」。</td></tr>';
+  $('#mineBody').innerHTML=rows.length?rows.map(x=>{const d=days(t0,pd(x.latest));return `<tr><td data-l="服務"><b>${esc(x.name)}</b>${x.sample?'<span class="tag">範例</span>':''}</td><td class="r" data-l="每期">NT$${(+x.price).toLocaleString()}／${CY[x.cycle]}</td><td class="r" data-l="約每月">NT$${Math.round(x.price*PERM[x.cycle]).toLocaleString()}</td><td class="r" data-l="下次扣款">${fmt(pd(x.charge))}</td><td class="r" data-l="最晚取消"><b>${fmt(pd(x.latest))}</b>（${d>=0?d+' 天':'已過'}）</td><td data-l="要注意">${x.F?(w=>w.length?esc(w.join('、')):'沒有')(watch({F:x.F,X:x.X})):'—'}</td><td class="r" data-l=""><button data-del="${esc(x.id)}" style="min-height:36px;padding:4px 10px">移除</button></td></tr>`}).join(''):'<tr><td colspan="7" class="small">還沒有訂閱。檢查完一個服務後，在第 3 步按「加入我的訂閱」。</td></tr>';
   compareOpts()}
 
 // compare
 const CK=LS+'.cmp';let cdraft={};try{cdraft=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}
 function customItem(sd){const n=$('#c'+sd+'n').value.trim()||`方案 ${sd}`,t=$('#c'+sd+'t').value.trim();
-  if(!t)return{key:'custom',label:n,empty:1};const a=analyze(t,n);a.risk=risk(a);return{key:'custom',label:n,F:a.F,risk:a.risk,price:a.X.price,cycle:a.X.cycle}}
+  if(!t)return{key:'custom',label:n,empty:1};const a=analyze(t,n);a.risk=risk(a);return{key:'custom',label:n,F:a.F,X:a.X,risk:a.risk,price:a.X.price,cycle:a.X.cycle}}
 function pick(sd,it){const v=$('#c'+sd).value;return v==='custom'?customItem(sd):it.find(x=>x.key===v)}
-function cmpItems(){const it=LIB.map(l=>{const a=libAnalysis(l);return{key:'lib:'+l.id,label:`條款庫：${l.name}`,F:a.F,risk:a.risk,price:a.X.price,cycle:a.X.cycle}}).concat(PRESETS.map(p=>{const a=analyze(p.text,p.name);if(p.over)for(const k in p.over)a.F[k]=p.over[k];return{key:'p:'+p.id,label:`示範：${p.name}`,F:a.F,risk:p.id===cur?.pid?cur.risk:risk(a),price:a.X.price,cycle:a.X.cycle}}));
-  if(cur&&!cur.pid)it.unshift({key:'cur',label:`目前分析：${cur.name||'未命名'}`,F:cur.F,risk:cur.risk,price:cur.X.price,cycle:cur.X.cycle});
-  for(const m of mine)if(m.F&&!m.sample)it.push({key:'m:'+m.id,label:`我的：${m.name}`,F:m.F,risk:m.risk,price:m.price,cycle:m.cycle});return it}
+function cmpItems(){const it=LIB.map(l=>{const a=libAnalysis(l);return{key:'lib:'+l.id,label:`條款庫：${l.name}`,F:a.F,X:a.X,risk:a.risk,price:a.X.price,cycle:a.X.cycle}}).concat(PRESETS.map(p=>{const a=analyze(p.text,p.name);if(p.over)for(const k in p.over)a.F[k]=p.over[k];return{key:'p:'+p.id,label:`示範：${p.name}`,F:a.F,X:p.id===cur?.pid?cur.X:a.X,risk:p.id===cur?.pid?cur.risk:risk(a),price:a.X.price,cycle:a.X.cycle}}));
+  if(cur&&!cur.pid)it.unshift({key:'cur',label:`目前分析：${cur.name||'未命名'}`,F:cur.F,X:cur.X,risk:cur.risk,price:cur.X.price,cycle:cur.X.cycle});
+  for(const m of mine)if(m.F&&!m.sample)it.push({key:'m:'+m.id,label:`我的：${m.name}`,F:m.F,X:m.X,risk:m.F?watch({F:m.F,X:m.X}).length:0,price:m.price,cycle:m.cycle});return it}
 function compareOpts(){const it=cmpItems(),a=$('#cA').value,b=$('#cB').value;const o='<option value="custom">自己貼條款</option>'+it.map(x=>`<option value="${esc(x.key)}">${esc(x.label)}</option>`).join('');$('#cA').innerHTML=o;$('#cB').innerHTML=o;
   const ok=v=>v==='custom'||it.some(x=>x.key===v);$('#cA').value=ok(a)?a:it[0].key;$('#cB').value=ok(b)?b:(it[1]||it[0]).key;cmpUI()}
 function cmpUI(){const it=cmpItems();
@@ -623,11 +629,11 @@ function cmpUI(){const it=cmpItems();
   if(A.empty||B.empty){$('#cmpSum').textContent=`請在${[A.empty?'方案 A':'',B.empty?'方案 B':''].filter(Boolean).join('和')}貼上條款文字。`;$('#cmp').innerHTML='';return}
   const mA=A.price?A.price*PERM[A.cycle||'m']:null,mB=B.price?B.price*PERM[B.cycle||'m']:null,p=[];
   if(mA!=null&&mB!=null&&Math.round(mA)!==Math.round(mB))p.push(`${mA<mB?A.label:B.label} 每月約便宜 NT$${Math.abs(Math.round(mA-mB)).toLocaleString()}`);
-  if(A.risk!==B.risk)p.push(`${A.risk<B.risk?A.label:B.label} 風險較低（${Math.min(A.risk,B.risk)} 對 ${Math.max(A.risk,B.risk)}）`);
+  if(A.risk!==B.risk)p.push(`${A.risk<B.risk?A.label:B.label} 要注意的項目較少（${Math.min(A.risk,B.risk)} 項對 ${Math.max(A.risk,B.risk)} 項）`);
   const nd=FIELDS.filter(([k])=>A.F[k].v!==B.F[k].v).length;p.push(`${FIELDS.length} 項中有 ${nd} 項不同`);
   $('#cmpSum').textContent=p.join('；')+'。';
-  const cell=o=>`${esc(o.v)} <span class="bd c-${o.c}">${CL[o.c]}</span>${o.q?`<details class="q"><summary>原文</summary><blockquote>${esc(o.q)}</blockquote></details>`:''}`,mo=x=>x.price?`NT$${Math.round(x.price*PERM[x.cycle||'m']).toLocaleString()}`:'未列';
-  $('#cmp').innerHTML=`<thead><tr><th style="width:18%">項目</th><th>${esc(A.label)}</th><th>${esc(B.label)}</th></tr></thead><tbody><tr${A.risk!==B.risk?' class="diff"':''}><td><b>風險分數</b></td><td class="num">${A.risk}</td><td class="num">${B.risk}</td></tr><tr><td><b>約每月</b></td><td class="num">${mo(A)}</td><td class="num">${mo(B)}</td></tr>`+FIELDS.map(([k,l])=>`<tr${A.F[k].v!==B.F[k].v?' class="diff"':''}><td><b>${l}</b></td><td>${cell(A.F[k])}</td><td>${cell(B.F[k])}</td></tr>`).join('')+'</tbody>'}
+  const wl=x=>(w=>w.length?w.map(esc).join('、'):'沒有')(watch(x)),cell=o=>`${esc(o.v)} <span class="bd c-${o.c}">${CL[o.c]}</span>${o.q?`<details class="q"><summary>原文</summary><blockquote>${esc(o.q)}</blockquote></details>`:''}`,mo=x=>x.price?`NT$${Math.round(x.price*PERM[x.cycle||'m']).toLocaleString()}`:'未列';
+  $('#cmp').innerHTML=`<thead><tr><th style="width:18%">項目</th><th>${esc(A.label)}</th><th>${esc(B.label)}</th></tr></thead><tbody><tr${A.risk!==B.risk?' class="diff"':''}><td><b>要注意</b></td><td>${wl(A)}</td><td>${wl(B)}</td></tr><tr><td><b>約每月</b></td><td class="num">${mo(A)}</td><td class="num">${mo(B)}</td></tr>`+FIELDS.map(([k,l])=>`<tr${A.F[k].v!==B.F[k].v?' class="diff"':''}><td><b>${l}</b></td><td>${cell(A.F[k])}</td><td>${cell(B.F[k])}</td></tr>`).join('')+'</tbody>'}
 
 // Q&A
 const INT=[['refund',/(退款|退費|退錢|拿回|拿得回|還錢|退還|按比例|要回)/],['deadline',/(何時|什麼時候|多久前|期限|截止|來得及|最晚|幾天前|幾小時前|不被扣|不會被扣|不被收費|避免扣款)/],['cancel',/(哪裡取消|怎麼取消|如何取消|取消方式|在哪|退訂|解約|怎麼停|取消入口)/],['price',/(多少|價格|費用|月費|年費|收費|要付|貴|錢)/],['trial',/(試用|免費)/],['renew',/(自動|續訂|續約|續費)/],['ai',/(AI|ＡＩ|訓練|模型|機器學習|人工智慧)/i],['third',/(第三方|分享|給別人|外送員|合作|廣告|揭露|看到我|賣給|提供給)/],['retain',/(保存|保留|留存|存多久)/],['del',/(刪除|刪掉|刪帳|移除)/],['collect',/(蒐集|收集|哪些資料|個資)/]];
@@ -648,7 +654,7 @@ $('#qaForm').addEventListener('submit',e=>{e.preventDefault();ask($('#q').value)
 
 // inputs
 const libA=Object.fromEntries(LIB.map(l=>[l.id,libAnalysis(l)]));
-$('#libTiles').innerHTML=LIB.map(l=>{const a=libA[l.id],[lv]=level(a.risk);return `<button class="tile" data-id="lib:${l.id}"><span class="nm">${esc(l.name)}</span><b class="rk num ${lv}" aria-label="風險 ${a.risk}">${a.risk}</b><span class="meta">${esc(l.cat)}・${a.X.price?`NT$${a.X.price.toLocaleString()}／${CY[a.X.cycle||'m']}`:'價格未列'}</span></button>`}).join('')+`<button class="tile own" id="toPaste"><span class="nm">其他服務</span><b class="rk" aria-hidden="true">＋</b><span class="meta">貼上它的條款或截圖</span></button>`;
+$('#libTiles').innerHTML=LIB.map(l=>{const a=libA[l.id],[lv]=level(a.risk);return `<button class="tile" data-id="lib:${l.id}"><span class="nm">${esc(l.name)}</span><b class="rk num ${lv}" aria-label="${a.risk} 項要注意" title="要注意：${esc(watch(a).join('、'))}">${a.risk}</b><span class="meta">${esc(l.cat)}・${a.X.price?`NT$${a.X.price.toLocaleString()}／${CY[a.X.cycle||'m']}`:'價格未列'}</span></button>`}).join('')+`<button class="tile own" id="toPaste"><span class="nm">其他服務</span><b class="rk" aria-hidden="true">＋</b><span class="meta">貼上它的條款或截圖</span></button>`;
 $('#demoTiles').innerHTML=PRESETS.map(p=>`<button data-id="${p.id}">${esc(p.name)}<span>${esc(p.tag)}</span></button>`).join('');
 function libAnalysis(l){const a={name:l.name,text:l.text,F:JSON.parse(JSON.stringify(l.F)),X:{...l.X},tag:l.tag,pid:'lib:'+l.id};a.risk=risk(a);return a}
 function loadPreset(id){
@@ -682,7 +688,7 @@ $('#ocrBtn').addEventListener('click',async()=>{if(!shotBlob||!sample)return;$('
 $('#icsBtn').addEventListener('click',async()=>{if(!cur)return;const name=`取消提醒-${(cur.name||'訂閱').replace(/[\\/:*?"<>|\s]+/g,'_')}.ics`;
   if(dl){try{await dl.save({filename:name,data:ics()});$('#rMsg').textContent='已產生行事曆檔，打開它即可加入行事曆。';return}catch(e){}}
   try{await navigator.clipboard.writeText(ics());$('#rMsg').textContent='此處無法下載檔案，已把 .ics 內容複製到剪貼簿；也可以改用 Google 日曆連結。'}catch(e){$('#rMsg').textContent='此處無法下載檔案，請改用「用 Google 日曆新增」。'}});
-$('#saveBtn').addEventListener('click',()=>{if(!cur)return;const s=sched();mine=mine.filter(x=>!x.sample);mine.push({id:String(Date.now()),name:cur.name||'未命名服務',price:s.price,cycle:s.cy,charge:ymd(s.charge),latest:ymd(s.latest),risk:cur.risk,F:cur.F});store(mine);mineUI();$('#rMsg').innerHTML='已加入<a href="#" id="toMine">我的訂閱</a>（範例列已移除）。';$('#toMine').onclick=e=>{e.preventDefault();view('mine')}});
+$('#saveBtn').addEventListener('click',()=>{if(!cur)return;const s=sched();mine=mine.filter(x=>!x.sample);mine.push({id:String(Date.now()),name:cur.name||'未命名服務',price:s.price,cycle:s.cy,charge:ymd(s.charge),latest:ymd(s.latest),risk:cur.risk,F:cur.F,X:cur.X});store(mine);mineUI();$('#rMsg').innerHTML='已加入<a href="#" id="toMine">我的訂閱</a>（範例列已移除）。';$('#toMine').onclick=e=>{e.preventDefault();view('mine')}});
 $('#mineBody').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;mine=mine.filter(x=>x.id!==b.dataset.del);store(mine);mineUI()});
 $('#cA').addEventListener('change',cmpUI);$('#cB').addEventListener('change',cmpUI);
 let ct=0;const saveC=()=>{cdraft={};for(const sd of['A','B'])cdraft[sd]={n:$('#c'+sd+'n').value,t:$('#c'+sd+'t').value};try{localStorage.setItem(CK,JSON.stringify(cdraft))}catch(e){}};
@@ -698,9 +704,9 @@ $('#cA').value=cdraft.A?.t?'custom':'lib:netflix';$('#cB').value=cdraft.B?.t?'cu
 // guided tour: spotlight one part of the page at a time; opens once on first visit, 「怎麼用」 replays it
 const TOUR=[
   {s:1,t:'.stepbar .steps',h:'三步看懂一個訂閱',p:'選服務、看結果、設提醒。上方步驟列標出你在第幾步，點步驟可以跳回去。'},
-  {s:1,t:'#libTiles',h:'先選一個服務',p:'條款庫整理好 5 個常見服務，圓圈是風險分數：紅色高、黃色中、綠色低。清單裡沒有的，按「其他服務」。'},
+  {s:1,t:'#libTiles',h:'先選一個服務',p:'條款庫整理好 5 個常見服務，圓圈裡的數字是要注意的項目數，例如會自動續訂、扣款後不退款。清單裡沒有的，按「其他服務」。'},
   {s:1,t:'.s1-low .panel',h:'任何服務都能貼條款',p:'貼上條款文字、上傳訂閱頁截圖，或打開條款網址後複製貼回來，再按「分析條款」。分析在你的瀏覽器裡進行，不會上傳。'},
-  {s:2,t:'#label',h:'一眼看風險',p:'風險分數、一句話結論，以及從今天到下次扣款的時間軸，告訴你還有幾天可以決定要不要取消。'},
+  {s:2,t:'#label',h:'一眼看重點',p:'一句話結論、要注意的項目，以及從今天到下次扣款的時間軸，告訴你還有幾天可以決定要不要取消。'},
   {s:2,t:'#g1',h:'每一項都標出可信度',p:'右邊的小標籤分成「條款明寫」「官方來源補充」「推測，需確認」「未提及」。點「原文」可以看判斷依據的條款句子。'},
   {s:2,t:'.ask',h:'用自己的話問條款',p:'點常見問題或直接打字，例如「現在取消可以拿回錢嗎？」，回答會附上條款原文。'},
   {s:3,t:'#dates',h:'算出最晚取消日',p:'下次扣款日、最晚取消日和建議取消日。下面可以核對訂閱資訊、加到行事曆，或存進「我的訂閱」。'},

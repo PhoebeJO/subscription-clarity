@@ -169,15 +169,18 @@ function analyze(text,name){
   return{name,text,F,X};
 }
 const CY={m:'月',q:'季',y:'年',w:'週'},PERM={m:1,q:1/3,y:1/12,w:52/12};
-function risk(a){const{F,X}=a;let r=0;
-  if(F.renew.c!=='m'&&F.renew.v.startsWith('不'))r+=0;else r+=25*(X.renew??.5);
-  if(X.trialDays)r+=10;
-  r+=15*(X.noRefund||0);
-  if(F.deadline.c==='m')r+=10;else if((X.hours||0)>=72)r+=10;else r+=4;
-  if(F.cancel.c==='m')r+=15;
-  r+=8*(X.ai||0)+10*(X.third||0)+4*(X.retain||0)+3*(X.del||0);
-  return Math.min(100,Math.round(r))}
-function level(r){return r>=60?['hi','高風險']:r>=35?['mid','中度風險']:['lo','低風險']}
+// 要注意的項目：只列條款明寫的不利規定，或該寫卻沒寫的扣款／取消資訊（不加權、不打總分）
+function watch(a){const F=a.F,X=a.X||{},w=[];
+  const renew=X.renew!=null?X.renew>=.6:(F.renew.c!=='m'&&!F.renew.v.startsWith('不'));
+  if(renew)w.push(X.trialDays?`試用 ${X.trialDays} 天後自動扣款`:'會自動續訂');
+  if(F.refund.c==='m')w.push('沒寫退款規則');else if((X.noRefund??0)>=.8)w.push('扣款後通常不退');
+  if(F.deadline.c==='m')w.push('沒寫取消期限');else if((X.hours||0)>=72)w.push(`要提前 ${Math.round(X.hours/24)} 天取消`);
+  if(F.cancel.c==='m')w.push('沒寫怎麼取消');
+  if((X.ai??0)>=1)w.push('會拿資料訓練 AI');
+  if((X.third??0)>=1)w.push('個資可能給其他公司');
+  return w}
+function risk(a){return watch(a).length}
+function level(n){return[n>=4?'hi':n>=2?'mid':'lo','項要注意']}
 function verdict(a){const{F,X}=a,p=[];
   if(X.trialDays)p.push(`試用 ${X.trialDays} 天後`+(X.price?`開始扣 NT$${X.price.toLocaleString()}／${CY[X.cycle]}`:'開始收費'));
   else if(X.price)p.push(`每${CY[X.cycle]} NT$${X.price.toLocaleString()}`);
@@ -191,5 +194,5 @@ function verdict(a){const{F,X}=a,p=[];
 
 const INT=[['refund',/(退款|退費|退錢|拿回|拿得回|還錢|退還|按比例|要回)/],['deadline',/(何時|什麼時候|多久前|期限|截止|來得及|最晚|幾天前|幾小時前|不被扣|不會被扣|不被收費|避免扣款)/],['cancel',/(哪裡取消|怎麼取消|如何取消|取消方式|在哪|退訂|解約|怎麼停|取消入口)/],['price',/(多少|價格|費用|月費|年費|收費|要付|貴|錢)/],['trial',/(試用|免費)/],['renew',/(自動|續訂|續約|續費)/],['ai',/(AI|ＡＩ|訓練|模型|機器學習|人工智慧)/i],['third',/(第三方|分享|給別人|外送員|合作|廣告|揭露|看到我|賣給|提供給)/],['retain',/(保存|保留|留存|存多久)/],['del',/(刪除|刪掉|刪帳|移除)/],['collect',/(蒐集|收集|哪些資料|個資)/]];
 const QUICK=['何時取消才不會被收費？','訂閱要付多少？','到哪裡取消？','現在取消可以拿回錢嗎？','會用於 AI 訓練嗎？','會分享給第三方嗎？','資料保存多久？','怎麼申請刪除個資？'];
-return{LIB,PRESETS,FIELDS,CL,CY,PERM,INT,QUICK,analyze,risk,level,verdict};
+return{LIB,PRESETS,FIELDS,CL,CY,PERM,INT,QUICK,analyze,watch,risk,level,verdict};
 })();

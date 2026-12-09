@@ -92,6 +92,9 @@ blockquote{margin:4px 0 0;padding:4px 8px;border-left:2px solid var(--line2);bac
 .fr details{grid-column:1/3}
 #s3 .dates{margin:6px 0 12px}
 #s3 .dt b{font-size:22px}
+.watch{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px}
+.watch li{font-size:12px;font-weight:600;padding:1px 8px;border-radius:4px;background:var(--pk);color:var(--pkk)}
+.watch li.none{background:var(--emt);color:var(--emk)}
 /* guided tour */
 .help{flex:none;min-height:28px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:500}
 .tour-veil{position:fixed;inset:0;z-index:50}

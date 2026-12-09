@@ -97,6 +97,8 @@ function show(a, mode) {
   $('#lv').textContent = lt;
   $('#svc').textContent = a.name + '・' + a.tag;
   $('#verdict').textContent = SC.verdict(a);
+  const w = SC.watch(a);
+  $('#watch').innerHTML = w.length ? w.map(x => `<li>${esc(x)}</li>`).join('') : '<li class="none">沒有特別要注意的規定</li>';
   $('#srcLine').innerHTML = a.srcs ? '條款庫是整理過的重點，可能不是最新版本。來源：' + a.srcs.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('、') : '依本頁文字做規則分析，可能漏判，請點「原文」核對。';
   $('#pageBtn').classList.toggle('hide', mode !== 'lib');
   $('#libBtn').classList.toggle('hide', !(mode === 'page' && libA));
@@ -162,7 +164,7 @@ async function mineUI() {
   const mon = list.reduce((s, x) => s + (x.price || 0) * PERM[x.cycle || 'm'], 0);
   $('#mine').innerHTML = list.length
     ? `<div class="tot">每月約 NT$${Math.round(mon).toLocaleString()}・一年約 NT$${Math.round(mon * 12).toLocaleString()}</div>` +
-      list.slice().sort((a, b) => a.latest < b.latest ? -1 : 1).map(x => { const d = days(t0, pd(x.latest)); return `<div class="mi"><div><b>${esc(x.name)}</b><span class="small">${x.price ? `NT$${(+x.price).toLocaleString()}／${CY[x.cycle]}・` : ''}最晚取消 ${fmt(pd(x.latest))}（${d >= 0 ? d + ' 天' : '已過'}）・風險 ${x.risk}</span></div><button data-del="${esc(x.id)}">移除</button></div>`; }).join('')
+      list.slice().sort((a, b) => a.latest < b.latest ? -1 : 1).map(x => { const d = days(t0, pd(x.latest)); return `<div class="mi"><div><b>${esc(x.name)}</b><span class="small">${x.price ? `NT$${(+x.price).toLocaleString()}／${CY[x.cycle]}・` : ''}最晚取消 ${fmt(pd(x.latest))}（${d >= 0 ? d + ' 天' : '已過'}）・要注意 ${x.F ? SC.watch({ F: x.F, X: x.X }).length : '—'} 項</span></div><button data-del="${esc(x.id)}">移除</button></div>`; }).join('')
     : '<p class="small">還沒有加入任何訂閱。檢查完一個服務後，在第 3 步按「加入我的訂閱」。</p>';
 }
 $('#saveBtn').addEventListener('click', async () => {
@@ -223,7 +225,8 @@ async function cmpUI(it) {
   const mo = x => x.X && x.X.price ? x.X.price * PERM[x.X.cycle || 'm'] : null;
   const mA = mo(A), mB = mo(B), p = [];
   if (mA != null && mB != null && Math.round(mA) !== Math.round(mB)) p.push(`${mA < mB ? A.name : B.name} 每月約便宜 NT$${Math.abs(Math.round(mA - mB)).toLocaleString()}`);
-  if (A.risk !== B.risk) p.push(`${A.risk < B.risk ? A.name : B.name} 風險較低（${Math.min(A.risk, B.risk)} 對 ${Math.max(A.risk, B.risk)}）`);
+  const wA = SC.watch(A), wB = SC.watch(B);
+  if (wA.length !== wB.length) p.push(`${wA.length < wB.length ? A.name : B.name} 要注意的項目較少（${Math.min(wA.length, wB.length)} 項對 ${Math.max(wA.length, wB.length)} 項）`);
   const nd = SC.FIELDS.filter(([k]) => A.F[k].v !== B.F[k].v).length;
   p.push(`${SC.FIELDS.length} 項中有 ${nd} 項不同`);
   $('#cmpSum').textContent = p.join('；') + '。';
@@ -231,7 +234,7 @@ async function cmpUI(it) {
   const plain = (t, v) => `<div class="ln"><span class="tg">${t}</span><span>${esc(v)}</span></div>`;
   const money = x => x.X && x.X.price ? `NT$${Math.round(mo(x)).toLocaleString()}` : '未列';
   $('#cmpList').innerHTML =
-    `<div class="cr${A.risk !== B.risk ? ' diff' : ''}"><div class="k">風險分數</div>${plain('A', A.risk + '　' + A.name)}${plain('B', B.risk + '　' + B.name)}</div>` +
+    `<div class="cr${wA.join() !== wB.join() ? ' diff' : ''}"><div class="k">要注意</div>${plain('A', wA.join('、') || '沒有')}${plain('B', wB.join('、') || '沒有')}</div>` +
     `<div class="cr${money(A) !== money(B) ? ' diff' : ''}"><div class="k">約每月</div>${plain('A', money(A))}${plain('B', money(B))}</div>` +
     SC.FIELDS.map(([k, l]) => `<div class="cr${A.F[k].v !== B.F[k].v ? ' diff' : ''}"><div class="k">${esc(l)}</div>${ln('A', A.F[k])}${ln('B', B.F[k])}</div>`).join('');
 }
@@ -305,11 +308,11 @@ new ResizeObserver(stick).observe($('.top'));
 const TOUR = [
   { t: '.tabs', h: '三個分頁', p: '「檢查這一頁」分析你正在看的網頁；「比較」把兩個服務逐項並排；「我的訂閱」列出存過的服務和每月總花費。' },
   { s: 1, t: '.steps', h: '三步看懂這一頁', p: '看結果、問條款、設提醒。點步驟可以直接跳過去。' },
-  { s: 1, t: '#label', need: 1, h: '這一頁的風險', p: '風險分數、一句話結論，以及還有幾天可以決定要不要取消。往下捲是 11 項重點，點「原文」看條款句子。' },
+  { s: 1, t: '#label', need: 1, h: '這一頁的重點', p: '一句話結論、要注意的項目（圓圈裡是項目數），以及還有幾天可以決定要不要取消。往下捲是 11 項重點，點「原文」看條款句子。' },
   { s: 1, t: '#result .acts', need: 1, h: '加入比較、重新讀取', p: '在兩個服務的頁面各按一次「加入比較」，就會自動切到比較分頁。換了頁面沒更新時，按「重新讀取」。' },
   { s: 2, t: '#chips', need: 1, h: '用自己的話問條款', p: '點常見問題或直接打字，回答會附上條款原文。' },
   { s: 3, t: '#dates', need: 1, h: '算出最晚取消日', p: '下次扣款日、最晚取消日和建議取消日。可以下載行事曆檔、用 Google 日曆新增，或加入我的訂閱。' },
-  { h: '網頁右下角的小標籤', p: '打開 Netflix、Spotify 等條款庫網站時，右下角會出現風險小標籤，按「看完整分析」就會打開這個側邊欄；按 × 這個網站一週內不再顯示。', last: true },
+  { h: '網頁右下角的小標籤', p: '打開 Netflix、Spotify 等條款庫網站時，右下角會出現小標籤，列出要注意的項目數和一句結論，按「看完整分析」就會打開這個側邊欄；按 × 這個網站一週內不再顯示。', last: true },
 ];
 let tourEls = null, tourBack = null;
 const tourKey = e => { if (e.key === 'Escape') endTour(); };

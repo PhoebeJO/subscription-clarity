@@ -21,7 +21,7 @@ qa = "\n".join(
 if "const INT=" not in qa or "const QUICK=" not in qa:
     raise SystemExit("INT/QUICK not found in index.html")
 
-names = "LIB,PRESETS,FIELDS,CL,CY,PERM,INT,QUICK,analyze,risk,level,verdict"
+names = "LIB,PRESETS,FIELDS,CL,CY,PERM,INT,QUICK,analyze,watch,risk,level,verdict"
 out = (
     "// 由 build_engine.py 從 ../index.html 自動產生，請勿直接修改。\n"
     "var SC=(()=>{\n" + core + qa + f"\nreturn{{{names}}};\n}})();\n"

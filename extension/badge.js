@@ -1,4 +1,4 @@
-// 在條款庫網站右下角顯示一個小標籤：風險分數＋一句結論
+// 在條款庫網站右下角顯示一個小標籤：要注意的項目數＋一句結論
 (() => {
   if (window.top !== window || document.getElementById('subclarity-badge')) return;
   const a = scLibAnalysis(location.href);
@@ -37,8 +37,10 @@
     </div>`;
     root.querySelector('.s').textContent = a.risk;
     root.querySelector('.nm').textContent = '訂閱明白｜' + a.name;
-    root.querySelector('small').textContent = lt + '・' + a.tag;
+    root.querySelector('small').textContent = a.risk + ' 項要注意・' + a.tag;
     root.querySelector('.v').textContent = SC.verdict(a);
+    const w = SC.watch(a);
+    root.querySelector('.n').textContent = w.length ? '要注意：' + w.join('、') : '沒有特別要注意的規定';
     root.querySelector('.x').addEventListener('click', () => {
       chrome.storage.local.set({ [key]: Date.now() });
       host.remove();
