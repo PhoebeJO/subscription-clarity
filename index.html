@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>訂閱明白 2.0</title>
-<meta name="claude:search" content="訂閱條款檢查工具，分三步：選服務或貼條款、看風險標示和 11 項扣款與個資重點、算出最晚取消日並加到行事曆。白色簡潔標頭、細線步驟列、圓形風險分數和服務卡片，Inter 與思源黑體排版，另有我的訂閱清單與兩方案並排比較。類似訂閱管理或條款摘要小幫手。">
+<meta name="claude:search" content="訂閱條款檢查工具，分三步：選服務或貼條款、看風險標示和 11 項扣款與個資重點、算出最晚取消日並加到行事曆。第一次開啟會有聚光燈逐步導覽，標頭的「怎麼用」可以重看。白色簡潔標頭、細線步驟列、圓形風險分數和服務卡片，Inter 與思源黑體排版，另有我的訂閱清單與兩方案並排比較。類似訂閱管理或條款摘要小幫手。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -176,6 +176,25 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--e
 .dt b{font-size:clamp(26px,3.2vw,36px)}
 @media(max-width:900px){.s2,.s3,.s1-low{grid-template-columns:minmax(0,1fr)}.ask{position:static}}
 @media(max-width:600px){header.top .wrap{gap:0;min-height:52px}.brand{padding:10px 0 2px}nav.tabs{width:100%}nav.tabs button{flex:1;padding:0 4px;font-size:14px;min-height:44px}.stepbar{position:static}.steps button,.steps li+li button{flex-direction:column;gap:2px;font-size:13px;padding:6px 2px;justify-content:center;min-height:56px}.steps li+li::before{display:none}.fr .bd{grid-column:2;grid-row:1}.fr{grid-template-columns:minmax(0,1fr) auto}.fr .k{grid-column:1}.fr .v{grid-column:1/3}.fr .more{grid-column:1/3}.dates{grid-template-columns:repeat(3,minmax(0,1fr))}.dt{padding:10px}.dt b{font-size:22px}.dt .small{font-size:12px}}
+/* guided tour */
+.help{background:transparent;border:1px solid var(--line2);border-radius:99px;min-height:34px;padding:2px 14px;font-size:14px;font-weight:500;color:var(--ink)}
+.help:hover{border-color:var(--ink)}
+.tour-veil{position:fixed;inset:0;z-index:50}
+.tour-hole{position:fixed;z-index:51;border-radius:10px;box-shadow:0 0 0 9999px rgb(8 14 12/.62);outline:2px solid #fff;pointer-events:none;transition:all .25s ease}
+.tour-hole.none{width:0;height:0;left:50%;top:40%}
+.tour-box{position:fixed;z-index:52;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));width:min(500px,calc(100% - 32px));background:var(--bg);color:var(--ink);border-radius:12px;padding:18px 20px;display:grid;gap:10px;box-shadow:0 10px 34px rgb(0 0 0/.28)}
+.tour-box.top{bottom:auto;top:16px}
+.tour-box:focus{outline:none}
+.tour-box .n{font-size:13px;color:var(--mut)}
+.tour-box h3{margin:0;font-size:18px}
+.tour-box p{margin:0;font-size:15px;line-height:1.6}
+.tour-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.tour-nav .dots{display:flex;gap:5px;margin-right:auto}
+.tour-nav .dots i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
+.tour-nav .dots i.on{background:var(--em)}
+.tour-nav button{min-height:38px;padding:4px 14px;font-size:14px}
+@media(prefers-reduced-motion:reduce){.tour-hole{transition:none}}
+@media(max-width:600px){.help{position:absolute;right:max(5vw,16px);top:10px;min-height:30px;padding:0 12px;font-size:13px}header.top .wrap{position:relative}}
 </style>
 </head>
 <body>
@@ -184,6 +203,7 @@ nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--e
   <nav class="tabs" role="tablist" aria-label="功能">
     <button role="tab" data-v="check" aria-selected="true">檢查訂閱</button><button role="tab" data-v="mine" aria-selected="false">我的訂閱</button><button role="tab" data-v="cmp" aria-selected="false">比較</button><button role="tab" data-v="about" aria-selected="false">說明</button>
   </nav>
+  <button type="button" class="help" id="help">怎麼用</button>
 </div></header>
 
 <main>
@@ -674,6 +694,50 @@ $('#rStart').value=ymd(addD(today(),-9));
 loadPreset('lib:netflix');markTile('lib:netflix');mineUI();go(1);
 $('#cA').value=cdraft.A?.t?'custom':'lib:netflix';$('#cB').value=cdraft.B?.t?'custom':'lib:disney';cmpUI();
 
+
+// guided tour: spotlight one part of the page at a time; opens once on first visit, 「怎麼用」 replays it
+const TOUR=[
+  {s:1,t:'.stepbar .steps',h:'三步看懂一個訂閱',p:'選服務、看結果、設提醒。上方步驟列標出你在第幾步，點步驟可以跳回去。'},
+  {s:1,t:'#libTiles',h:'先選一個服務',p:'條款庫整理好 5 個常見服務，圓圈是風險分數：紅色高、黃色中、綠色低。清單裡沒有的，按「其他服務」。'},
+  {s:1,t:'.s1-low .panel',h:'任何服務都能貼條款',p:'貼上條款文字、上傳訂閱頁截圖，或打開條款網址後複製貼回來，再按「分析條款」。分析在你的瀏覽器裡進行，不會上傳。'},
+  {s:2,t:'#label',h:'一眼看風險',p:'風險分數、一句話結論，以及從今天到下次扣款的時間軸，告訴你還有幾天可以決定要不要取消。'},
+  {s:2,t:'#g1',h:'每一項都標出可信度',p:'右邊的小標籤分成「條款明寫」「官方來源補充」「推測，需確認」「未提及」。點「原文」可以看判斷依據的條款句子。'},
+  {s:2,t:'.ask',h:'用自己的話問條款',p:'點常見問題或直接打字，例如「現在取消可以拿回錢嗎？」，回答會附上條款原文。'},
+  {s:3,t:'#dates',h:'算出最晚取消日',p:'下次扣款日、最晚取消日和建議取消日。下面可以核對訂閱資訊、加到行事曆，或存進「我的訂閱」。'},
+  {s:0,t:'nav.tabs',h:'還有三個分頁',p:'「我的訂閱」看每月總花費與扣款日，「比較」把兩個方案逐項並排，「說明」寫分析原理和限制。',last:true},
+];
+let tourEls=null,tourBack=null;
+const tourKey=e=>{if(e.key==='Escape')endTour()};
+function endTour(go1){
+  if(!tourEls)return;tourEls.forEach(e=>e.remove());tourEls=null;document.removeEventListener('keydown',tourKey);
+  try{localStorage.setItem(LS+'.tour','1')}catch(e){}
+  if(go1)go(1);else if(tourBack){tourBack.v==='check'?go(tourBack.s):view(tourBack.v)}
+  $('#help').focus({preventScroll:true})}
+function startTour(){
+  endTour();const v=['check','mine','cmp','about'].find(k=>!$('#v-'+k).classList.contains('hide'));tourBack={v,s:step};
+  if(!cur){loadPreset('lib:netflix');markTile('lib:netflix')}
+  let i=0;const veil=document.createElement('div'),hole=document.createElement('div'),box=document.createElement('div');
+  veil.className='tour-veil';hole.className='tour-hole';box.className='tour-box';
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','tourH');box.tabIndex=-1;
+  veil.onclick=()=>endTour();tourEls=[veil,hole,box];document.body.append(veil,hole,box);document.addEventListener('keydown',tourKey);
+  const draw=()=>{const st=TOUR[i];if(st.s)go(st.s);else view('check');
+    const el=document.querySelector(st.t);
+    box.innerHTML=`<span class="n">第 ${i+1} 步，共 ${TOUR.length} 步</span><h3 id="tourH">${esc(st.h)}</h3><p>${esc(st.p)}</p><div class="tour-nav"><span class="dots" aria-hidden="true">${TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</span><button type="button" data-a="skip">略過</button>${i?'<button type="button" data-a="prev">上一步</button>':''}<button type="button" class="pri" data-a="${st.last?'done':'next'}">${st.last?'開始：選一個服務':'下一步'}</button></div>`;
+    // place: short parts centred with the box on the far side; tall parts pinned under the header with the box at the bottom
+    const bh=box.offsetHeight+32,top0=$('header.top').offsetHeight+12,pad=6;
+    if(el){let r=el.getBoundingClientRect();const room=innerHeight-bh-top0;let up=false;
+      if(r.height>room*.55&&el.closest('main')){window.scrollBy(0,r.top-top0-pad);r=el.getBoundingClientRect()}
+      else{el.scrollIntoView({block:'center',behavior:'instant'});r=el.getBoundingClientRect();up=r.top+r.height/2>innerHeight*.5}
+      const h=up?r.height:Math.min(r.height,innerHeight-bh-r.top-pad*2);
+      hole.className='tour-hole';Object.assign(hole.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:Math.max(h,24)+pad*2+'px'});
+      box.classList.toggle('top',up)}
+    else{hole.className='tour-hole none';hole.removeAttribute('style');box.classList.remove('top')}
+    box.focus({preventScroll:true})};
+  box.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='skip')endTour();else if(a==='prev'){i--;draw()}else if(a==='next'){i++;draw()}else if(a==='done')endTour(true)};
+  draw();addEventListener('resize',()=>{if(tourEls)draw()},{once:true})}
+$('#help').addEventListener('click',startTour);
+let seen=false;try{seen=!!localStorage.getItem(LS+'.tour')}catch(e){seen=true}
+if(!seen)setTimeout(startTour,500);
 (async()=>{if(!window.claude||!window.claude.use)return;
   try{sample=await window.claude.use('sample');if(sample){const l=await sample.limits().catch(()=>({}));canImg=!!l.images;if(shotBlob)$('#ocrBtn').disabled=!canImg}}catch(e){sample=null}
   try{dl=await window.claude.use('downloads')}catch(e){dl=null}})();

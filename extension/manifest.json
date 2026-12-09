@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "訂閱明白",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "在訂閱頁旁直接看到扣款、取消、退款與個資風險。課堂專題原型。",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "訂閱明白：分析這一頁", "default_icon": { "16": "icons/16.png", "48": "icons/48.png" } },

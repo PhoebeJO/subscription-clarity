@@ -300,6 +300,57 @@ document.querySelectorAll('.stepnav [data-to]').forEach(b => b.addEventListener(
 const stick = () => { $('.steps').style.top = $('.top').offsetHeight + 'px'; };
 new ResizeObserver(stick).observe($('.top'));
 
+
+// ---------- 導覽（聚光燈逐步介紹；第一次打開自動跑，標頭「怎麼用」可重看） ----------
+const TOUR = [
+  { t: '.tabs', h: '三個分頁', p: '「檢查這一頁」分析你正在看的網頁；「比較」把兩個服務逐項並排；「我的訂閱」列出存過的服務和每月總花費。' },
+  { s: 1, t: '.steps', h: '三步看懂這一頁', p: '看結果、問條款、設提醒。點步驟可以直接跳過去。' },
+  { s: 1, t: '#label', need: 1, h: '這一頁的風險', p: '風險分數、一句話結論，以及還有幾天可以決定要不要取消。往下捲是 11 項重點，點「原文」看條款句子。' },
+  { s: 1, t: '#result .acts', need: 1, h: '加入比較、重新讀取', p: '在兩個服務的頁面各按一次「加入比較」，就會自動切到比較分頁。換了頁面沒更新時，按「重新讀取」。' },
+  { s: 2, t: '#chips', need: 1, h: '用自己的話問條款', p: '點常見問題或直接打字，回答會附上條款原文。' },
+  { s: 3, t: '#dates', need: 1, h: '算出最晚取消日', p: '下次扣款日、最晚取消日和建議取消日。可以下載行事曆檔、用 Google 日曆新增，或加入我的訂閱。' },
+  { h: '網頁右下角的小標籤', p: '打開 Netflix、Spotify 等條款庫網站時，右下角會出現風險小標籤，按「看完整分析」就會打開這個側邊欄；按 × 這個網站一週內不再顯示。', last: true },
+];
+let tourEls = null, tourBack = null;
+const tourKey = e => { if (e.key === 'Escape') endTour(); };
+function endTour() {
+  if (!tourEls) return;
+  tourEls.forEach(e => e.remove()); tourEls = null; document.removeEventListener('keydown', tourKey);
+  store.set('tourSeen', 1);
+  if (tourBack) { view(tourBack.v); if (tourBack.v === 'check') go(tourBack.s); }
+  $('#help').focus({ preventScroll: true });
+}
+function startTour() {
+  endTour();
+  tourBack = { v: ['check', 'cmp', 'mine'].find(k => !$('#v-' + k).classList.contains('hide')), s: step };
+  const steps = TOUR.filter(x => !x.need || cur);
+  let i = 0;
+  const veil = document.createElement('div'), hole = document.createElement('div'), box = document.createElement('div');
+  veil.className = 'tour-veil'; hole.className = 'tour-hole'; box.className = 'tour-box';
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'tourH'); box.tabIndex = -1;
+  veil.onclick = () => endTour();
+  tourEls = [veil, hole, box]; document.body.append(veil, hole, box); document.addEventListener('keydown', tourKey);
+  const draw = () => {
+    const st = steps[i];
+    view('check'); if (st.s) go(st.s);
+    box.innerHTML = `<span class="n">第 ${i + 1} 步，共 ${steps.length} 步</span><h3 id="tourH">${esc(st.h)}</h3><p>${esc(st.p)}</p><div class="tour-nav"><span class="dots" aria-hidden="true">${steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span><button type="button" data-a="skip">略過</button>${i ? '<button type="button" data-a="prev">上一步</button>' : ''}<button type="button" class="pri" data-a="${st.last ? 'done' : 'next'}">${st.last ? '知道了' : '下一步'}</button></div>`;
+    const el = st.t && document.querySelector(st.t), pad = 5, bh = box.offsetHeight + 24;
+    if (el) {
+      const top0 = $('.top').offsetHeight + $('.steps').offsetHeight + 8;
+      let r = el.getBoundingClientRect();
+      if (el.closest('main')) { window.scrollBy(0, r.top - top0); r = el.getBoundingClientRect(); }
+      const up = r.top + r.height / 2 > innerHeight * 0.5;
+      const h = up ? r.height : Math.min(r.height, innerHeight - bh - r.top - pad * 2);
+      hole.className = 'tour-hole';
+      Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: Math.max(h, 20) + pad * 2 + 'px' });
+      box.classList.toggle('top', up);
+    } else { hole.className = 'tour-hole none'; hole.removeAttribute('style'); box.classList.remove('top'); }
+    box.focus({ preventScroll: true });
+  };
+  box.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'skip' || a === 'done') endTour(); else if (a === 'prev') { i--; draw(); } else if (a === 'next') { i++; draw(); } };
+  draw();
+}
+$('#help').addEventListener('click', startTour);
 // ---------- 按鈕 ----------
 $('#reload').addEventListener('click', refresh);
 $('#pageBtn').addEventListener('click', () => analyzePage());
@@ -310,7 +361,8 @@ if (!DEV && FIXED_TAB) {
   chrome.tabs.onActivated.addListener(refresh);
   chrome.tabs.onUpdated.addListener((id, info, tab) => { if (tab.active && info.status === 'complete') refresh(); });
 }
-refresh();
+const ready = refresh();
 mineUI();
 cmpOpts();
+Promise.resolve(ready).catch(() => {}).then(() => store.get('tourSeen')).then(v => { if (!v) setTimeout(startTour, 400); });
 }
