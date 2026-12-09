@@ -195,25 +195,30 @@ async function cmpItems() {
 }
 async function cmpOpts(prefer) {
   const it = await cmpItems(), a = $('#cA').value, b = $('#cB').value;
-  const o = it.map(x => `<option value="${esc(x.key)}">${esc(x.label)}</option>`).join('');
+  const o = '<option value="">— 選一個服務 —</option>' + it.map(x => `<option value="${esc(x.key)}">${esc(x.label)}</option>`).join('');
   $('#cA').innerHTML = o; $('#cB').innerHTML = o;
   const has = k => it.some(x => x.key === k);
   const picked = it.filter(x => x.key.startsWith('c:'));
-  const other = k => { const n = (it.find(x => x.key === k) || {}).name; return (it.find(x => x.name !== n) || it[0]).key; };
+  const other = k => { const n = (it.find(x => x.key === k) || {}).name; return (it.find(x => x.name !== n) || { key: '' }).key; };
   if (prefer && picked.length) {
     // 剛加入比較：已加入的排前面，另一邊挑不同的服務
     $('#cA').value = picked[0].key;
     $('#cB').value = picked[1] ? picked[1].key : other(picked[0].key);
   } else {
-    $('#cA').value = has(a) ? a : (picked[0] || it[0]).key;
-    $('#cB').value = has(b) && b !== $('#cA').value ? b : (picked[1] ? picked[1].key : other($('#cA').value));
+    // 沒有選過也沒有加入過，就留空，不自動塞條款庫的服務
+    $('#cA').value = has(a) ? a : (picked[0] ? picked[0].key : '');
+    $('#cB').value = has(b) && b !== $('#cA').value ? b : (picked[1] ? picked[1].key : picked[0] ? other(picked[0].key) : '');
   }
   cmpUI(it);
 }
 async function cmpUI(it) {
   it = it || await cmpItems();
   const A = it.find(x => x.key === $('#cA').value), B = it.find(x => x.key === $('#cB').value);
-  if (!A || !B) return;
+  if (!A || !B) {
+    $('#cmpSum').textContent = A || B ? '再選一個服務就能比較。' : '在兩個服務的頁面各按一次「加入比較」，或從上面的選單挑兩個服務。';
+    $('#cmpList').innerHTML = '';
+    return;
+  }
   if (A.key === B.key) { $('#cmpSum').textContent = 'A 和 B 選到同一個，請換一個。'; $('#cmpList').innerHTML = ''; return; }
   const mo = x => x.X && x.X.price ? x.X.price * PERM[x.X.cycle || 'm'] : null;
   const mA = mo(A), mB = mo(B), p = [];
@@ -245,7 +250,13 @@ $('#addCmp').addEventListener('click', async () => {
   await cmpOpts(true);
   if (picked.length >= 2) view('cmp');
 });
-$('#cmpClear').addEventListener('click', async () => { await store.set('cmp', []); $('#cmpMsg').textContent = ''; cmpOpts(); });
+$('#cmpClear').addEventListener('click', async () => {
+  await store.set('cmp', []);
+  $('#cmpMsg').textContent = '';
+  $('#cA').value = ''; $('#cB').value = '';
+  await cmpOpts();
+  $('#cmpSum').textContent = '比較清單已清空。在兩個服務的頁面各按一次「加入比較」，或從上面的選單挑兩個服務。';
+});
 
 // ---------- 問條款（同義詞規則） ----------
 $('#chips').innerHTML = SC.QUICK.map(q => `<button type="button">${esc(q)}</button>`).join('');
