@@ -12,7 +12,10 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!(msg && msg.type === 'open-panel' && sender.tab)) return;
   const tab = sender.tab;
-  chrome.sidePanel.open({ tabId: tab.id })
+  // sidePanel.open 必須在收到訊息的當下呼叫；沒有使用者操作時有的版本會直接丟錯，而不是回傳失敗，所以包起來一起走備案
+  let p;
+  try { p = chrome.sidePanel.open({ tabId: tab.id }); } catch (e) { p = Promise.reject(e); }
+  Promise.resolve(p)
     .then(() => reply({ ok: true, how: 'panel' }))
     .catch(async () => {
       try {

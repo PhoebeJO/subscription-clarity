@@ -43,10 +43,23 @@
       chrome.storage.local.set({ [key]: Date.now() });
       host.remove();
     });
+    const hint = t => { root.querySelector('.n').textContent = t; };
+    const ICON = '請點瀏覽器右上角的「訂閱明白」圖示開啟分析。';
     root.querySelector('.o').addEventListener('click', () => {
-      chrome.runtime.sendMessage({ type: 'open-panel' }).then(r => {
-        if (!r || !r.ok) root.querySelector('.n').textContent = '請點瀏覽器右上角的「訂閱明白」圖示開啟分析。';
-      }).catch(() => { root.querySelector('.n').textContent = '請點瀏覽器右上角的「訂閱明白」圖示開啟分析。'; });
+      hint('');
+      // 擴充功能重新載入後，舊頁面上的小標籤會跟擴充功能斷線，這時 sendMessage 會直接丟錯
+      if (!chrome.runtime || !chrome.runtime.id) { hint('訂閱明白剛更新過，請重新整理這一頁（F5）再按一次。'); return; }
+      let done = false;
+      const t = setTimeout(() => { if (!done) hint(ICON); }, 3000);
+      try {
+        chrome.runtime.sendMessage({ type: 'open-panel' }).then(r => {
+          done = true; clearTimeout(t);
+          if (!r || !r.ok) hint(ICON);
+        }).catch(() => { done = true; clearTimeout(t); hint(ICON); });
+      } catch (e) {
+        done = true; clearTimeout(t);
+        hint('訂閱明白剛更新過，請重新整理這一頁（F5）再按一次。');
+      }
     });
     document.documentElement.appendChild(host);
   }
