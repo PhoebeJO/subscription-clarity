@@ -58,14 +58,14 @@ async function refresh() {
 
 async function analyzePage() {
   if (tabUrl && !/^https?:/.test(tabUrl)) {
-    $('#result').classList.add('hide');
+    $('#result').classList.add('hide'); cur = null; go(1);
     showMsg('這個分頁不是一般網頁，沒辦法分析。請切到服務的訂閱說明或條款頁。');
     return;
   }
   let p;
   try { p = await readPage(tabId); } catch (e) { p = null; }
   if (!p || !p.text) {
-    $('#result').classList.add('hide');
+    $('#result').classList.add('hide'); cur = null; go(1);
     showMsg('還沒有權限讀取這一頁。<br>請<b>點一下瀏覽器右上角的「訂閱明白」圖示</b>，或允許擴充功能在所有網站分析：<br><button id="grant" class="pri">允許在所有網站分析</button>', true);
     $('#grant').addEventListener('click', async () => {
       try { if (await chrome.permissions.request({ origins: ['https://*/*'] })) refresh(); } catch (e) {}
@@ -84,9 +84,11 @@ async function analyzePage() {
 // ---------- 顯示結果 ----------
 function fieldHTML(lab, o) {
   const src = (o.src || []).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('、');
-  return `<div class="fd"><div class="k"><span>${esc(lab)}</span><span class="bd c-${o.c}">${SC.CL[o.c]}</span></div><div class="v">${esc(o.v)}</div>${o.q ? `<details><summary>原文</summary><blockquote>${esc(o.q)}</blockquote></details>` : ''}${src ? `<div class="small">來源：${src}</div>` : ''}</div>`;
+  const more = o.q || src ? `<details><summary>${o.q ? '原文' : '來源'}</summary>${o.q ? `<blockquote>${esc(o.q)}</blockquote>` : ''}${src ? `<div class="small">來源：${src}</div>` : ''}</details>` : '';
+  return `<div class="fr ${o.c}"><span class="k">${esc(lab)}</span><span class="bd c-${o.c}">${SC.CL[o.c]}</span><span class="v">${esc(o.v)}</span>${more}</div>`;
 }
 function show(a, mode) {
+  const changed = !cur || cur.name !== a.name;
   cur = a;
   $('#result').classList.remove('hide');
   const [lv, lt] = SC.level(a.risk);
@@ -103,7 +105,8 @@ function show(a, mode) {
   $('#rTrial').value = a.X.trialDays || 0;
   $('#rCycle').value = a.X.cycle || 'm';
   $('#rHours').value = a.X.hours || 24;
-  $('#answers').innerHTML = '';
+  $('#s3t').textContent = `什麼時候要取消 ${a.name}？`;
+  if (changed) { $('#answers').innerHTML = ''; go(1); } else go(step);
   remind();
 }
 
@@ -160,14 +163,15 @@ async function mineUI() {
   $('#mine').innerHTML = list.length
     ? `<div class="tot">每月約 NT$${Math.round(mon).toLocaleString()}・一年約 NT$${Math.round(mon * 12).toLocaleString()}</div>` +
       list.slice().sort((a, b) => a.latest < b.latest ? -1 : 1).map(x => { const d = days(t0, pd(x.latest)); return `<div class="mi"><div><b>${esc(x.name)}</b><span class="small">${x.price ? `NT$${(+x.price).toLocaleString()}／${CY[x.cycle]}・` : ''}最晚取消 ${fmt(pd(x.latest))}（${d >= 0 ? d + ' 天' : '已過'}）・風險 ${x.risk}</span></div><button data-del="${esc(x.id)}">移除</button></div>`; }).join('')
-    : '<p class="small">還沒有加入任何訂閱。分析完後按「加入我的訂閱」。</p>';
+    : '<p class="small">還沒有加入任何訂閱。檢查完一個服務後，在第 3 步按「加入我的訂閱」。</p>';
 }
 $('#saveBtn').addEventListener('click', async () => {
   if (!cur) return;
   const s = sched(), list = (await store.get('mine')) || [];
   list.push({ id: String(Date.now()), name: cur.name, price: cur.X.price || 0, cycle: s.cy, charge: ymd(s.charge), latest: ymd(s.latest), risk: cur.risk, url: tabUrl, F: cur.F, X: cur.X, tag: cur.tag });
   await store.set('mine', list);
-  $('#rMsg').textContent = `已加入「我的訂閱」：${cur.name}`;
+  $('#rMsg').innerHTML = `已加入<a href="#" id="toMine">我的訂閱</a>：${esc(cur.name)}`;
+  $('#toMine').onclick = e => { e.preventDefault(); view('mine'); };
   mineUI(); cmpOpts();
 });
 $('#mine').addEventListener('click', async e => {
@@ -236,10 +240,10 @@ $('#addCmp').addEventListener('click', async () => {
   picked = picked.slice(-2);
   await store.set('cmp', picked);
   $('#cmpMsg').textContent = picked.length < 2
-    ? `已加入比較：${cur.name}。再到另一個服務的頁面按一次「加入比較」，或在下方比較區選一個條款庫服務。`
-    : `已加入比較：${cur.name}。下方比較區已更新。`;
+    ? `已加入比較：${cur.name}。再到另一個服務的頁面按一次「加入比較」，或到上方「比較」分頁選一個條款庫服務。`
+    : `已加入比較：${cur.name}。`;
   await cmpOpts(true);
-  if (picked.length >= 2) $('#compare').scrollIntoView({ behavior: 'smooth' });
+  if (picked.length >= 2) view('cmp');
 });
 $('#cmpClear').addEventListener('click', async () => { await store.set('cmp', []); $('#cmpMsg').textContent = ''; cmpOpts(); });
 
@@ -260,7 +264,32 @@ function ask(q) {
 $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
 $('#qaForm').addEventListener('submit', e => { e.preventDefault(); ask($('#q').value); $('#q').value = ''; });
 
-// ---------- 按鈕與分頁切換 ----------
+// ---------- 步驟與分頁 ----------
+let step = 1;
+function go(n) {
+  if (!cur) n = 1;
+  step = n;
+  for (const k of [1, 2, 3]) $('#s' + k).classList.toggle('hide', k !== n);
+  document.querySelectorAll('.steps button').forEach(b => {
+    const k = +b.dataset.s;
+    if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    b.classList.toggle('done', k < n);
+    b.disabled = k > 1 && !cur;
+  });
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+function view(v) {
+  for (const k of ['check', 'cmp', 'mine']) $('#v-' + k).classList.toggle('hide', k !== v);
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) view(b.dataset.v); });
+document.querySelector('.steps').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b && !b.disabled) go(+b.dataset.s); });
+document.querySelectorAll('.stepnav [data-to]').forEach(b => b.addEventListener('click', () => go(+b.dataset.to)));
+const stick = () => { $('.steps').style.top = $('.top').offsetHeight + 'px'; };
+new ResizeObserver(stick).observe($('.top'));
+
+// ---------- 按鈕 ----------
 $('#reload').addEventListener('click', refresh);
 $('#pageBtn').addEventListener('click', () => analyzePage());
 $('#libBtn').addEventListener('click', () => { hideMsg(); if (libA) show(libA, 'lib'); });
