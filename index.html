@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>訂閱明白 2.0</title>
+<meta name="claude:search" content="訂閱條款檢查工具，分三步：選服務或貼條款、看風險標示和 11 項扣款與個資重點、算出最晚取消日並加到行事曆。綠色標頭、圓形風險分數和服務卡片，另有我的訂閱清單與兩方案並排比較。類似訂閱管理或條款摘要小幫手。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Schibsted+Grotesk:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +13,7 @@
    PICTURE the risk label: big score, one-line verdict, a timeline from today to the next charge
    COLOUR white, emerald #00a86b block, pale pink #ffd6e0 for warnings, black ink; night #04140d
    TYPE Schibsted Grotesk 800 for figures + Noto Sans TC for text
-   LAYOUT laptop: input left, label right; phone: title, label, input */
+   LAYOUT three steps shown one at a time: pick a service from tiles, read the label and the 11 rows, set the reminder; phone stacks */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0f0d,#e8f4ee);--mut:light-dark(#4b5751,#a3b8ad);--em:light-dark(#00a86b,#00a86b);--emk:light-dark(#00744a,#4fdca5);--emt:light-dark(#e3f6ee,#0b2a1f);--pk:light-dark(#ffd6e0,#47202b);--pkk:light-dark(#8c1239,#ffb5c8);--am:light-dark(#fff1c4,#3a300f);--amk:light-dark(#7a5300,#ffd773);--line:light-dark(#d6e1db,#1d3a2d);--card:light-dark(#f7faf8,#081d15)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -26,7 +27,7 @@ header.top{background:var(--em);color:#fff;padding:0 max(5vw,16px);position:stic
 header.top .wrap{display:flex;align-items:center;gap:16px;min-height:56px;flex-wrap:wrap}
 .brand{font-weight:900;font-size:19px;display:flex;align-items:center;gap:8px;margin-right:auto}
 .brand i{width:26px;height:26px;border-radius:6px;background:#fff;display:inline-grid;place-items:center;color:var(--em);font-style:normal;font-family:"Schibsted Grotesk";font-weight:800}
-nav.tabs{display:flex;gap:4px;overflow-x:auto}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding:6px 0}
 nav.tabs a{color:#fff;text-decoration:none;padding:8px 10px;border-radius:6px;white-space:nowrap;font-size:15px}
 nav.tabs a:hover,nav.tabs a:focus-visible{background:rgb(0 0 0/.15);outline:none}
 h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
@@ -115,110 +116,181 @@ footer a{color:inherit}
 @media(max-width:900px){.first,.two{grid-template-columns:minmax(0,1fr)}.first .label-col{order:-1}}
 @media(max-width:600px){.lab-h{grid-template-columns:minmax(0,1fr);justify-items:start}.score{width:96px;height:96px}.score b{font-size:32px}.lab-f,.dates{grid-template-columns:minmax(0,1fr)}.lab-f div{border-right:0;border-bottom:1px solid var(--line)}.grid3{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:700;color:var(--mut);font-size:13px;text-align:left}}
 @media(prefers-reduced-motion:no-preference){.safe{transition:width .5s ease}}
+/* views and steps */
+nav.tabs button{color:#fff;background:transparent;border:0;padding:8px 12px;border-radius:6px;white-space:nowrap;font-size:15px;font-weight:500;min-height:40px}
+nav.tabs button:hover{background:rgb(0 0 0/.12)}
+nav.tabs button[aria-selected=true]{background:#fff;color:var(--emk);font-weight:700}
+.stepbar{background:var(--emt);padding:10px max(5vw,16px);position:sticky;top:56px;z-index:4;border-bottom:1px solid var(--line)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:720px}
+.steps li{position:relative}
+.steps li+li::before{content:"";position:absolute;left:-8px;top:50%;width:8px;height:2px;background:var(--line)}
+.steps button{width:100%;display:flex;align-items:center;gap:8px;justify-content:center;border:0;background:transparent;font-weight:500;color:var(--mut);min-height:40px;padding:4px 8px}
+.steps button b{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;border:2px solid currentColor;font-size:14px;flex:none}
+.steps button[aria-current=step]{background:var(--bg);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgb(0 0 0/.1)}
+.steps button[aria-current=step] b{background:var(--em);border-color:var(--em);color:#fff}
+.steps button.done{color:var(--emk)}
+.steps button:disabled{opacity:.45;cursor:not-allowed}
+.stepnav{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+/* step 1 */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0 0}
+.tile.own{background:var(--emt);border-style:dashed}
+.tile.own .rk{border:0;font-size:26px;color:var(--emk)}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.tiles{grid-template-columns:minmax(0,1fr);gap:8px}.tile{min-height:0;padding:12px 14px}.tile.on{padding:11px 13px}.tile .nm{font-size:17px}.tile .rk{width:46px;height:46px;font-size:16px}}
+.tile{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;text-align:left;padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:96px;font-weight:500}
+.tile:hover{border-color:var(--em);box-shadow:0 2px 8px rgb(0 0 0/.06)}
+.tile.on{border:2px solid var(--em);padding:15px}
+.tile .nm{font-size:18px;font-weight:700;line-height:1.3}
+.tile .meta{grid-column:1;font-size:14px;color:var(--mut)}
+.tile .rk{grid-row:1/3;grid-column:2;width:52px;height:52px;border-radius:50%;border:5px solid var(--em);display:grid;place-items:center;font-size:17px}
+.tile .rk.mid{border-color:#e0a400}.tile .rk.hi{border-color:#e0245e}
+.s1-low{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;margin-top:32px;align-items:start}
+.demos{display:grid;gap:8px}
+.demos button{text-align:left;font-weight:500;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px}
+.demos button span{font-size:13px;color:var(--mut);white-space:nowrap}
+#terms{min-height:140px}
+/* step 2 */
+.s2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px;align-items:start}
+.ask{position:sticky;top:124px}
+.gh{font-size:20px;margin:28px 0 4px}
+.fl{border-top:2px solid var(--ink)}
+.fr{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:4px 14px;padding:12px 2px;border-bottom:1px solid var(--line);align-items:baseline}
+.fr .k{font-weight:700;font-size:15px;color:var(--mut)}
+.fr .v{font-weight:500;line-height:1.5}
+.fr .more{grid-column:2/4;font-size:14px;color:var(--mut)}
+.fr .more summary{cursor:pointer;width:max-content;max-width:100%}
+.fr.c-row-m .v{color:var(--mut)}
+#answers .ans:first-child{margin-top:14px}
+/* step 3 */
+.s3{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}
+.act{display:grid;gap:10px}
+.act .btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;border:1px solid var(--line);font-weight:700;text-decoration:none;color:var(--ink)}
+.act .btn:hover{border-color:var(--em)}
+.dates{margin:4px 0 20px}
+.dt b{font-size:clamp(26px,3.4vw,40px)}
+@media(max-width:900px){.s2,.s3,.s1-low{grid-template-columns:minmax(0,1fr)}.ask{position:static}}
+@media(max-width:600px){header.top .wrap{gap:4px;padding-bottom:6px}nav.tabs{width:100%}nav.tabs button{flex:1;padding:6px 4px;font-size:14px}.stepbar{position:static;padding:8px 12px}.fr .bd{grid-column:2;grid-row:1}.steps button{flex-direction:column;gap:2px;font-size:13px;padding:4px}.fr{grid-template-columns:minmax(0,1fr) auto}.fr .k{grid-column:1}.fr .v{grid-column:1/3}.fr .more{grid-column:1/3}.dates{grid-template-columns:repeat(3,minmax(0,1fr))}.dt{padding:10px}.dt b{font-size:22px}.dt .small{font-size:12px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="brand"><i>訂</i>訂閱明白 2.0</div>
-  <nav class="tabs" aria-label="頁面區塊">
-    <a href="#analyze">分析</a><a href="#ask">問條款</a><a href="#remind">取消提醒</a><a href="#mine">我的訂閱</a><a href="#compare">比較</a><a href="#about">說明</a>
+  <div class="brand"><i>訂</i>訂閱明白</div>
+  <nav class="tabs" role="tablist" aria-label="功能">
+    <button role="tab" data-v="check" aria-selected="true">檢查訂閱</button><button role="tab" data-v="mine" aria-selected="false">我的訂閱</button><button role="tab" data-v="cmp" aria-selected="false">比較</button><button role="tab" data-v="about" aria-selected="false">說明</button>
   </nav>
 </div></header>
 
 <main>
-<section class="band" id="analyze"><div class="wrap">
-  <h1>訂閱前，看清扣款與資料用途</h1>
-  <p class="lead">直接從條款庫選 Netflix、Disney+、Spotify 等服務，或貼上條款、上傳截圖，馬上看到風險標示、最晚取消日，以及每一項結論的出處。</p>
-  <div class="first">
-    <div class="panel">
-      <h3>訂閱資料</h3>
-      <label class="f" for="preset">選擇服務（條款庫）或示範</label>
-      <select id="preset"></select>
-      <label class="f" for="svcName">服務名稱</label>
-      <input id="svcName" placeholder="例如：雲筆記 Pro">
-      <div class="seg" role="tablist" aria-label="輸入方式">
-        <button role="tab" aria-selected="true" data-m="paste" id="m-paste">貼上條款</button>
-        <button role="tab" aria-selected="false" data-m="shot" id="m-shot">截圖讀字</button>
-        <button role="tab" aria-selected="false" data-m="url" id="m-url">網址</button>
-      </div>
-      <div id="pane-shot" class="hide">
-        <label class="f" for="shot">訂閱頁面截圖（PNG／JPG）</label>
-        <input type="file" id="shot" accept="image/png,image/jpeg,image/webp">
-        <img id="shotPrev" class="hide" alt="截圖預覽">
-        <div class="row" style="margin-top:8px"><button id="ocrBtn" disabled>讀出截圖文字</button></div>
-        <p class="small" id="ocrMsg">截圖會交給 Claude 逐字抄出文字，再放進下方欄位讓你核對。</p>
-      </div>
-      <div id="pane-url" class="hide">
-        <label class="f" for="urlIn">公開條款網址</label>
-        <input id="urlIn" type="url" placeholder="https://…">
-        <div class="note">這個頁面在 claude.ai 的安全沙盒裡執行，不能自動連到其他網站。請按下面的連結打開條款，全選複製後貼回「條款文字」。</div>
-        <p id="urlOpen" class="small"></p>
-      </div>
-      <label class="f" for="terms">條款文字</label>
-      <textarea id="terms" placeholder="貼上包含試用、收費、取消、退款或個資的條款文字"></textarea>
-      <div class="row" style="margin-top:8px;justify-content:space-between">
-        <label class="small" for="txt">匯入 .txt <input type="file" id="txt" accept=".txt,text/plain" style="width:auto;min-height:0;border:0;padding:4px 0"></label>
-        <button class="pri" id="go">分析條款</button>
-      </div>
-      <p class="small" id="status" role="status">規則分析在你的瀏覽器裡進行，條款不會上傳。</p>
-    </div>
-    <div class="label-col">
-      <div class="label" id="label"></div>
-      <div class="legend small"><span class="bd c-e">條款明寫</span><span class="bd c-i">推測，需確認</span><span class="bd c-m">未提及</span><span class="bd c-o">官方來源補充</span></div>
-    </div>
-  </div>
-  <h2 style="margin-top:36px">扣款與取消</h2>
-  <div class="grp" id="g1"></div>
-  <h2 style="margin-top:28px">個資與使用權限</h2>
-  <div class="grp" id="g2"></div>
-</div></section>
+<div id="v-check" class="view">
+  <div class="stepbar"><div class="wrap">
+    <ol class="steps" aria-label="步驟">
+      <li><button data-s="1" aria-current="step"><b>1</b>選服務</button></li>
+      <li><button data-s="2"><b>2</b>看結果</button></li>
+      <li><button data-s="3"><b>3</b>設提醒</button></li>
+    </ol>
+  </div></div>
 
-<section class="band alt" id="ask"><div class="wrap two">
-  <div>
-    <h2>直接問條款</h2>
-    <p class="lead">用自己的話問就好。常見問法用同義詞判斷（例如「拿回錢」＝退款）；判斷不了時，交給 Claude 讀條款回答，並附上原文讓你核對。</p>
-    <div class="chips" id="chips"></div>
-    <form id="qaForm" class="row"><input id="q" placeholder="例如：我現在取消可以拿回錢嗎？" style="flex:1 1 220px" aria-label="輸入問題"><button class="pri">送出</button></form>
-  </div>
-  <div id="answers" aria-live="polite"></div>
-</div></section>
-
-<section class="band" id="remind"><div class="wrap">
-  <h2>算出最晚取消日</h2>
-  <p class="lead">依條款的試用天數和取消期限推算。建議提早兩天取消，留時間處理客服或付款延遲。</p>
-  <div class="two">
-    <div class="panel">
-      <div class="grid3">
-        <div><label class="f" for="rStart">開始訂閱（或試用）日</label><input type="date" id="rStart"></div>
-        <div><label class="f" for="rTrial">試用天數（沒有填 0）</label><input type="number" id="rTrial" min="0" max="366"></div>
-        <div><label class="f" for="rCycle">收費週期</label><select id="rCycle"><option value="m">每月</option><option value="q">每季</option><option value="y">每年</option><option value="w">每週</option></select></div>
-        <div><label class="f" for="rHours">到期前幾小時要取消</label><input type="number" id="rHours" min="0" max="2160"></div>
-        <div><label class="f" for="rPrice">每期金額（NT$）</label><input type="number" id="rPrice" min="0"></div>
+  <section class="band step" id="s1"><div class="wrap">
+    <h1>想訂閱哪個服務？</h1>
+    <p class="lead">選一個服務，馬上看扣款、取消和個資的重點。條款庫是 2026/12/4 讀取官方頁面後整理的。</p>
+    <div class="tiles" id="libTiles"></div>
+    <div class="s1-low">
+      <div class="panel">
+        <h3>不在清單裡？貼上它的條款</h3>
+        <label class="f" for="svcName">服務名稱</label>
+        <input id="svcName" placeholder="例如：雲筆記 Pro">
+        <div class="seg" role="tablist" aria-label="輸入方式">
+          <button role="tab" aria-selected="true" data-m="paste" id="m-paste">貼上文字</button>
+          <button role="tab" aria-selected="false" data-m="shot" id="m-shot">截圖讀字</button>
+          <button role="tab" aria-selected="false" data-m="url" id="m-url">網址</button>
+        </div>
+        <div id="pane-shot" class="hide">
+          <label class="f" for="shot">訂閱頁面截圖（PNG／JPG）</label>
+          <input type="file" id="shot" accept="image/png,image/jpeg,image/webp">
+          <img id="shotPrev" class="hide" alt="截圖預覽">
+          <div class="row" style="margin-top:8px"><button id="ocrBtn" disabled>讀出截圖文字</button></div>
+          <p class="small" id="ocrMsg">截圖會交給 Claude 逐字抄出文字，放進下方欄位讓你核對。</p>
+        </div>
+        <div id="pane-url" class="hide">
+          <label class="f" for="urlIn">公開條款網址</label>
+          <input id="urlIn" type="url" placeholder="https://…">
+          <div class="note">這個頁面不能自動連到其他網站。打開條款頁、全選複製後貼回下方。</div>
+          <p id="urlOpen" class="small"></p>
+        </div>
+        <label class="f" for="terms">條款文字</label>
+        <textarea id="terms" placeholder="貼上包含試用、收費、取消、退款或個資的條款文字"></textarea>
+        <div class="row" style="margin-top:10px;justify-content:space-between">
+          <label class="small" for="txt">匯入 .txt <input type="file" id="txt" accept=".txt,text/plain" style="width:auto;min-height:0;border:0;padding:4px 0"></label>
+          <button class="pri" id="go">分析條款</button>
+        </div>
+        <p class="small" id="pasteMsg" role="status">分析在你的瀏覽器裡進行，條款不會上傳。</p>
       </div>
-      <p class="small" id="rFrom"></p>
+      <div>
+        <h3>或看示範情境</h3>
+        <div class="demos" id="demoTiles"></div>
+      </div>
     </div>
-    <div>
-      <div class="dates" id="dates"></div>
-      <div class="row">
+  </div></section>
+
+  <section class="band step hide" id="s2"><div class="wrap">
+    <div class="s2">
+      <div>
+        <div class="label" id="label"></div>
+        <p class="small" id="status" role="status"></p>
+        <h2 class="gh">扣款與取消</h2>
+        <div class="fl" id="g1"></div>
+        <h2 class="gh">個資與使用權限</h2>
+        <div class="fl" id="g2"></div>
+      </div>
+      <aside class="ask panel">
+        <h3>直接問條款</h3>
+        <p class="small" style="margin:0 0 4px">用自己的話問，回答會附原文。</p>
+        <div class="chips" id="chips"></div>
+        <form id="qaForm" class="row"><input id="q" placeholder="例如：現在取消可以拿回錢嗎？" style="flex:1 1 180px" aria-label="輸入問題"><button class="pri">問</button></form>
+        <div id="answers" aria-live="polite"></div>
+      </aside>
+    </div>
+    <div class="stepnav"><button data-to="1">← 換一個服務</button><button class="pri" data-to="3">下一步：設取消提醒 →</button></div>
+  </div></section>
+
+  <section class="band step hide" id="s3"><div class="wrap">
+    <h1 id="s3t">什麼時候要取消？</h1>
+    <p class="lead">依條款的試用天數和取消期限推算，建議提早兩天，留時間處理客服或付款延遲。</p>
+    <div class="dates" id="dates"></div>
+    <div class="s3">
+      <div class="panel">
+        <h3>你的訂閱資訊</h3>
+        <div class="grid3">
+          <div><label class="f" for="rStart">開始訂閱（或試用）日</label><input type="date" id="rStart"></div>
+          <div><label class="f" for="rTrial">試用天數（沒有填 0）</label><input type="number" id="rTrial" min="0" max="366"></div>
+          <div><label class="f" for="rCycle">收費週期</label><select id="rCycle"><option value="m">每月</option><option value="q">每季</option><option value="y">每年</option><option value="w">每週</option></select></div>
+          <div><label class="f" for="rHours">到期前幾小時要取消</label><input type="number" id="rHours" min="0" max="2160"></div>
+          <div><label class="f" for="rPrice">每期金額（NT$）</label><input type="number" id="rPrice" min="0"></div>
+        </div>
+        <p class="small" id="rFrom"></p>
+      </div>
+      <div class="panel act">
+        <h3>提醒自己</h3>
         <button class="pri" id="icsBtn">加到行事曆（.ics）</button>
-        <a id="gcal" href="#" target="_blank" rel="noopener">用 Google 日曆新增</a>
+        <a class="btn" id="gcal" href="#" target="_blank" rel="noopener">用 Google 日曆新增</a>
         <button id="saveBtn">加入我的訂閱</button>
+        <p class="small" id="rMsg" role="status"></p>
       </div>
-      <p class="small" id="rMsg" role="status"></p>
     </div>
-  </div>
-</div></section>
+    <div class="stepnav"><button data-to="2">← 回到結果</button><button data-to="1">檢查另一個服務</button></div>
+  </div></section>
+</div>
 
-<section class="band alt" id="mine"><div class="wrap">
-  <h2>我的訂閱</h2>
+<section id="v-mine" class="view band hide"><div class="wrap">
+  <h1>我的訂閱</h1>
   <p class="lead">只存在這台裝置的瀏覽器裡，不會傳到任何伺服器。</p>
   <div class="tot" id="tot"></div>
   <div class="scroll"><table class="stack"><thead><tr><th>服務</th><th class="r">每期</th><th class="r">約每月</th><th class="r">下次扣款</th><th class="r">最晚取消</th><th class="r">風險</th><th></th></tr></thead><tbody id="mineBody"></tbody></table></div>
 </div></section>
 
-<section class="band" id="compare"><div class="wrap">
-  <h2>兩個方案並排比較</h2>
-  <p class="lead">兩邊各選「自己貼條款」，把兩個服務的條款分別貼上（例如 Netflix 和另一家串流），就會即時並排比較。也可以選示範情境、上方目前的分析或我的訂閱。黃底是兩邊不同的地方。</p>
+<section id="v-cmp" class="view band hide"><div class="wrap">
+  <h1>兩個方案並排比較</h1>
+  <p class="lead">從條款庫、示範或我的訂閱各挑一個；選「自己貼條款」可以貼任何服務的條款。黃底是兩邊不同的地方。</p>
   <div class="two cside">
     <div class="panel"><label class="f" for="cA" style="margin-top:0">方案 A</label><select id="cA"></select>
       <div id="cAc" class="hide"><label class="f" for="cAn">服務名稱</label><input id="cAn" placeholder="例如：Netflix 標準方案"><label class="f" for="cAt">條款文字</label><textarea id="cAt" placeholder="到服務的使用條款、訂閱說明或隱私權政策頁，全選複製後貼在這裡"></textarea><label class="small">或匯入 .txt <input type="file" data-side="A" class="ctxt" accept=".txt,text/plain" style="width:auto;min-height:0;border:0;padding:4px 0"></label></div></div>
@@ -229,32 +301,29 @@ footer a{color:inherit}
   <div class="scroll" style="margin-top:10px"><table id="cmp"></table></div>
 </div></section>
 
-<section class="band alt" id="about"><div class="wrap two">
+<section id="v-about" class="view band hide"><div class="wrap two">
   <div>
-    <h2>這個版本改了什麼</h2>
+    <h1>怎麼判斷的</h1>
     <ul>
-      <li>條款庫：Netflix、Disney+、Spotify、YouTube Premium、KKBOX 已整理好官方條款重點，不用自己貼上；每項都附官方來源連結和讀取日期。</li>
-      <li>每個結論都標出可信度：條款明寫、推測、未提及，並附原文。</li>
-      <li>問題先用同義詞判斷意圖，判斷不了再請 Claude 回答，且要引用原文。</li>
-      <li>截圖可以真的讀出文字。</li>
-      <li>依條款推算最晚取消日，並可加到行事曆。</li>
-      <li>我的訂閱清單、每月總花費，以及兩方案比較。</li>
-      <li>網址讀不到時保留原本的結果，不會整個清空。</li>
+      <li>條款庫：Netflix、Disney+、Spotify、YouTube Premium、KKBOX 已整理官方條款重點，每項附官方來源連結和讀取日期。</li>
+      <li>自己貼的條款用規則分析：從整份條款挑出最相關的句子，判斷試用、收費、續訂、取消、退款和個資等 11 項。</li>
+      <li>每個結論都標出可信度：條款明寫、推測需確認、未提及，並附原文讓你核對。</li>
+      <li>問條款先用同義詞判斷意圖，判斷不了再請 Claude 回答，且要引用原文。</li>
     </ul>
   </div>
   <div>
     <h2>限制</h2>
     <ul>
-      <li>規則分析看的是關鍵句型，條款寫法特殊時可能漏判；請點「原文」核對。</li>
+      <li>規則看的是關鍵句型，條款寫法特殊時可能漏判；請點「原文」核對。</li>
       <li>截圖讀字和自由提問需要 Claude，第一次使用時 claude.ai 會詢問是否同意；在 claude.ai 以外打開時會自動關閉這兩項。</li>
-      <li>不能自動抓取網址內容；條款庫以外的服務需要自己複製條款。</li>
-      <li>條款庫是 2026/12/4 讀取時的內容，價格和條款可能已改，訂閱前請以官方頁面為準。條款庫只放整理後的重點和短句引用，不是條款全文。</li>
+      <li>不能自動抓取網址內容；條款庫以外的服務需要自己複製條款，或使用 Chrome 擴充功能。</li>
+      <li>條款庫是 2026/12/4 讀取時的內容，訂閱前請以官方頁面為準。條款庫只放整理後的重點和短句引用，不是條款全文。</li>
       <li>「我的訂閱」只存在目前的瀏覽器，換裝置或清除資料就會消失。</li>
     </ul>
   </div>
 </div></section>
 </main>
-<footer><div class="wrap">訂閱明白 2.0 為課堂專題原型。分析結果僅供閱讀條款時參考，可能因原文不完整或判斷錯誤而有遺漏，不構成法律意見，也無法保證避免扣款。實際費用、續訂與取消規則以服務商最新官方條款和帳戶訂閱頁面為準。消費爭議可撥打 1950 消費者服務專線。「雲筆記 Pro」「動感健身」「影光串流」為虛構範例。條款庫各服務名稱與商標屬各公司所有，本頁與這些公司無關。</div></footer>
+<footer><div class="wrap">訂閱明白為課堂專題原型。分析結果僅供閱讀條款時參考，可能因原文不完整或判斷錯誤而有遺漏，不構成法律意見，也無法保證避免扣款。實際費用、續訂與取消規則以服務商最新官方條款和帳戶訂閱頁面為準。消費爭議可撥打 1950 消費者服務專線。「雲筆記 Pro」「動感健身」「影光串流」為虛構範例。條款庫各服務名稱與商標屬各公司所有，本頁與這些公司無關。</div></footer>
 
 <script>
 {
@@ -369,7 +438,7 @@ function analyze(text,name){
   if(s){const a0=amts(s)[0],amt=a0.n,w=s.slice(Math.max(0,a0.i-10),a0.e+12);const cy=/(每年|年費|年繳|\/\s*年|／年|一年|365\s*天)/.test(w)?'y':/(每季|季繳)/.test(w)?'q':/(每週|每周)/.test(w)?'w':/(每月|月費|月繳|每個月|\/\s*月|／月|30\s*天)/.test(w)?'m':/(每年|年費|年繳)/.test(s)?'y':/(每月|月費|月繳|每個月)/.test(s)?'m':'';X.price=amt;X.cycle=cy||'m';F.price=cy?E(`NT$${amt.toLocaleString()}／${CY[cy]}`,s):I(`NT$${amt.toLocaleString()}（沒寫週期，先當每月）`,s)}
   else F.price=M('條款沒寫金額，以結帳畫面為準');
   // renew
-  s=pick(/自動(續訂|續約|續費|扣款|更新|延長|收費)|(續訂|續約|延長|計費).{0,6}自動/,{pre:[[/(取消|終止)/,1],[/(訂閱|會員|方案)/,1]]});
+  s=pick(/自動(續訂|續約|續費|扣款|更新|延長|收費|轉為|轉成|升級為)|(續訂|續約|延長|計費).{0,6}自動/,{pre:[[/(取消|終止)/,1],[/(訂閱|會員|方案)/,1]]});
   if(s&&/(不會|不)自動(續|扣)/.test(s))F.renew=E('不會自動續訂',s);
   else if(s){F.renew=E('會自動續訂，沒取消就扣款',s);X.renew=1}
   else if((s=pick(/(續約|續訂|續費)/))){F.renew=I('可能會續訂：提到續約，但沒寫「自動」',s);X.renew=.6}
@@ -470,7 +539,8 @@ function sched(){const st=pd($('#rStart').value||ymd(today()));const tr=+$('#rTr
   const sug=addD(lt,-2);return{st,charge,latest:lt,sug,cy,price:+$('#rPrice').value||0}}
 
 function fieldHTML(k,lab,o){const src=(o.src||[]).map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('、');
-  return `<div class="fd"><div class="k"><span>${esc(lab)}</span><span class="bd c-${o.c}">${CL[o.c]}</span></div><div class="v">${esc(o.v)}</div>${o.q?`<details class="q"><summary>原文</summary><blockquote>${esc(o.q)}</blockquote></details>`:''}${src?`<div class="src">來源：${src}</div>`:''}</div>`}
+  const more=o.q||src?`<details class="more"><summary>${o.q?'原文':'來源'}</summary>${o.q?`<blockquote>${esc(o.q)}</blockquote>`:''}${src?`<div class="src">來源：${src}</div>`:''}</details>`:'';
+  return `<div class="fr c-row-${o.c}"><span class="k">${esc(lab)}</span><span class="v">${esc(o.v)}</span><span class="bd c-${o.c}">${CL[o.c]}</span>${more}</div>`}
 
 function render(){const a=cur,r=a.risk,[lv,lt]=level(r);
   $('#g1').innerHTML=FIELDS.filter(x=>x[2]===1).map(([k,l])=>fieldHTML(k,l,a.F[k])).join('');
@@ -487,10 +557,10 @@ function render(){const a=cur,r=a.risk,[lv,lt]=level(r);
 function setFromAnalysis(){const X=cur.X;$('#rTrial').value=X.trialDays||0;$('#rCycle').value=X.cycle||'m';$('#rHours').value=X.hours||24;$('#rPrice').value=X.price||'';
   $('#rFrom').textContent=`已帶入「${cur.name||'目前分析'}」的條款數字，可以自己修改。`}
 
-function run(textIn,name,preset){const t=(textIn||'').trim();if(!t){$('#status').textContent='請先貼上條款文字。';return}
+function run(textIn,name,preset){const t=(textIn||'').trim();if(!t)return false;
   const a=analyze(t,name);if(preset){a.tag=preset.tag;a.pid=preset.id;if(preset.over)for(const k in preset.over)a.F[k]=preset.over[k];if(preset.over?.refund?.v.includes('不退'))a.X.noRefund=.6;if(preset.over?.third)a.X.third=1}
   a.risk=risk(a);cur=a;setFromAnalysis();render();
-  const n=FIELDS.filter(([k])=>a.F[k].c==='m').length;$('#status').textContent=`分析完成：${FIELDS.length-n} 項找到線索，${n} 項條款未提及。`}
+  const n=FIELDS.filter(([k])=>a.F[k].c==='m').length;$('#status').textContent=`分析完成：${FIELDS.length-n} 項找到線索，${n} 項條款未提及。`;return true}
 
 function remindUI(){if(!cur)return;const s=sched(),t0=today(),left=days(t0,s.latest);
   $('#dates').innerHTML=`<div class="dt"><small>建議取消日</small><b class="num">${fmt(s.sug)}</b><span class="small">${fmtL(s.sug)}</span></div><div class="dt hot"><small>最晚取消</small><b class="num">${fmt(s.latest)}</b><span class="small">${left>=0?`還有 ${left} 天`:'已過'}</span></div><div class="dt"><small>扣款日</small><b class="num">${fmt(s.charge)}</b><span class="small">${s.price?`NT$${s.price.toLocaleString()}`:'金額未列'}</span></div>`;
@@ -508,7 +578,7 @@ let mine=load()||seed();
 function mineUI(){const t0=today();const rows=mine.slice().sort((a,b)=>a.latest<b.latest?-1:1);
   const mon=mine.reduce((s,x)=>s+x.price*PERM[x.cycle],0);const soon=mine.filter(x=>{const d=days(t0,pd(x.latest));return d>=0&&d<=7}).length;
   $('#tot').innerHTML=`<div><small>每月約花</small><b class="num">NT$${Math.round(mon).toLocaleString()}</b></div><div><small>一年約</small><b class="num">NT$${Math.round(mon*12).toLocaleString()}</b></div><div><small>7 天內要決定</small><b class="num">${soon} 項</b></div>`;
-  $('#mineBody').innerHTML=rows.length?rows.map(x=>{const d=days(t0,pd(x.latest));return `<tr><td data-l="服務"><b>${esc(x.name)}</b>${x.sample?'<span class="tag">範例</span>':''}</td><td class="r" data-l="每期">NT$${(+x.price).toLocaleString()}／${CY[x.cycle]}</td><td class="r" data-l="約每月">NT$${Math.round(x.price*PERM[x.cycle]).toLocaleString()}</td><td class="r" data-l="下次扣款">${fmt(pd(x.charge))}</td><td class="r" data-l="最晚取消"><b>${fmt(pd(x.latest))}</b>（${d>=0?d+' 天':'已過'}）</td><td class="r" data-l="風險">${x.risk}</td><td class="r" data-l=""><button data-del="${esc(x.id)}" style="min-height:36px;padding:4px 10px">移除</button></td></tr>`}).join(''):'<tr><td colspan="7" class="small">還沒有訂閱。分析完條款後，在「取消提醒」按「加入我的訂閱」。</td></tr>';
+  $('#mineBody').innerHTML=rows.length?rows.map(x=>{const d=days(t0,pd(x.latest));return `<tr><td data-l="服務"><b>${esc(x.name)}</b>${x.sample?'<span class="tag">範例</span>':''}</td><td class="r" data-l="每期">NT$${(+x.price).toLocaleString()}／${CY[x.cycle]}</td><td class="r" data-l="約每月">NT$${Math.round(x.price*PERM[x.cycle]).toLocaleString()}</td><td class="r" data-l="下次扣款">${fmt(pd(x.charge))}</td><td class="r" data-l="最晚取消"><b>${fmt(pd(x.latest))}</b>（${d>=0?d+' 天':'已過'}）</td><td class="r" data-l="風險">${x.risk}</td><td class="r" data-l=""><button data-del="${esc(x.id)}" style="min-height:36px;padding:4px 10px">移除</button></td></tr>`}).join(''):'<tr><td colspan="7" class="small">還沒有訂閱。檢查完一個服務後，在第 3 步按「加入我的訂閱」。</td></tr>';
   compareOpts()}
 
 // compare
@@ -551,18 +621,32 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('#qaForm').addEventListener('submit',e=>{e.preventDefault();ask($('#q').value);$('#q').value=''});
 
 // inputs
-$('#preset').innerHTML='<option value="">（自己貼條款）</option><optgroup label="條款庫：已整理官方條款，不用貼上">'+LIB.map(l=>`<option value="lib:${l.id}">${esc(l.name)}・${esc(l.cat)}</option>`).join('')+'</optgroup><optgroup label="示範情境">'+PRESETS.map(p=>`<option value="${p.id}">${esc(p.name)} · ${esc(p.tag)}</option>`).join('')+'</optgroup>';
+const libA=Object.fromEntries(LIB.map(l=>[l.id,libAnalysis(l)]));
+$('#libTiles').innerHTML=LIB.map(l=>{const a=libA[l.id],[lv]=level(a.risk);return `<button class="tile" data-id="lib:${l.id}"><span class="nm">${esc(l.name)}</span><b class="rk num ${lv}" aria-label="風險 ${a.risk}">${a.risk}</b><span class="meta">${esc(l.cat)}・${a.X.price?`NT$${a.X.price.toLocaleString()}／${CY[a.X.cycle||'m']}`:'價格未列'}</span></button>`}).join('')+`<button class="tile own" id="toPaste"><span class="nm">其他服務</span><b class="rk" aria-hidden="true">＋</b><span class="meta">貼上它的條款或截圖</span></button>`;
+$('#demoTiles').innerHTML=PRESETS.map(p=>`<button data-id="${p.id}">${esc(p.name)}<span>${esc(p.tag)}</span></button>`).join('');
 function libAnalysis(l){const a={name:l.name,text:l.text,F:JSON.parse(JSON.stringify(l.F)),X:{...l.X},tag:l.tag,pid:'lib:'+l.id};a.risk=risk(a);return a}
 function loadPreset(id){
-  if(id.startsWith('lib:')){const l=LIB.find(x=>'lib:'+x.id===id);if(!l)return;$('#terms').value=l.text;$('#svcName').value=l.name;cur=libAnalysis(l);setFromAnalysis();render();
-    $('#status').innerHTML=`條款庫資料：2026/12/4 讀取官方頁面後整理，條款可能已更新。來源：${l.srcs.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('、')}`;return}
-  const p=PRESETS.find(x=>x.id===id);if(!p)return;$('#terms').value=p.text;$('#svcName').value=p.name;run(p.text,p.name,p);$('#status').textContent+=p.srcs?' 部分欄位依官方 FAQ、條款與隱私權條款補充。':''}
-$('#preset').addEventListener('change',e=>{if(e.target.value)loadPreset(e.target.value)});
-$('#go').addEventListener('click',()=>{const sel=$('#preset').value,l=LIB.find(x=>'lib:'+x.id===sel);if(l&&$('#terms').value.trim()===l.text.trim()){loadPreset(sel);return}
-  const p=PRESETS.find(x=>x.id===sel);const same=p&&$('#terms').value.trim()===p.text.trim();run($('#terms').value,$('#svcName').value.trim(),same?p:null);if(!same)$('#preset').value=''});
+  if(id.startsWith('lib:')){const l=LIB.find(x=>'lib:'+x.id===id);if(!l)return;cur=libAnalysis(l);setFromAnalysis();render();
+    $('#status').innerHTML=`條款庫：2026/12/4 讀取官方頁面後整理，條款可能已更新。來源：${l.srcs.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('、')}`;return}
+  const p=PRESETS.find(x=>x.id===id);if(!p)return;run(p.text,p.name,p);$('#status').textContent+=p.srcs?' 部分欄位依官方 FAQ、條款與隱私權條款補充。':''}
+const markTile=id=>document.querySelectorAll('.tile,.demos button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+document.querySelectorAll('#libTiles,#demoTiles').forEach(w=>w.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;loadPreset(b.dataset.id);markTile(b.dataset.id);go(2)}));
+$('#toPaste').addEventListener('click',()=>{$('.s1-low').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#svcName').focus({preventScroll:true}),400)});
+$('#go').addEventListener('click',()=>{if(run($('#terms').value,$('#svcName').value.trim(),null)){markTile('');go(2)}else $('#pasteMsg').textContent='請先貼上條款文字。'});
+// views and steps
+let step=1;
+function go(n){step=n;for(const k of[1,2,3])$('#s'+k).classList.toggle('hide',k!==n);
+  document.querySelectorAll('.steps button').forEach(b=>{const k=+b.dataset.s;b.toggleAttribute('aria-current',k===n);if(k===n)b.setAttribute('aria-current','step');b.classList.toggle('done',k<n);b.disabled=k>1&&!cur});
+  if(n===3)$('#s3t').textContent=`什麼時候要取消 ${cur?.name||'這個訂閱'}？`;
+  view('check',false);window.scrollTo({top:0,behavior:'instant'})}
+function view(v,top=true){for(const k of['check','mine','cmp','about'])$('#v-'+k).classList.toggle('hide',k!==v);
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));if(v==='cmp')compareOpts();if(top)window.scrollTo({top:0,behavior:'instant'})}
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)});
+document.querySelector('.steps').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b&&!b.disabled)go(+b.dataset.s)});
+document.querySelectorAll('.stepnav [data-to]').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.to)));
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-selected',x===b));$('#pane-shot').classList.toggle('hide',mode!=='shot');$('#pane-url').classList.toggle('hide',mode!=='url')}));
 $('#urlIn').addEventListener('input',e=>{const u=e.target.value.trim();$('#urlOpen').innerHTML=/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">在新分頁打開條款頁</a>`:'網址要以 https:// 開頭。'});
-$('#txt').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#terms').value=await f.text();$('#status').textContent=`已匯入 ${f.name}，按「分析條款」開始。`});
+$('#txt').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#terms').value=await f.text();$('#pasteMsg').textContent=`已匯入 ${f.name}，按「分析條款」開始。`});
 let shotBlob=null;
 $('#shot').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;shotBlob=f;const im=$('#shotPrev');im.src=URL.createObjectURL(f);im.classList.remove('hide');$('#ocrBtn').disabled=!canImg;if(!canImg)$('#ocrMsg').textContent='目前無法使用 Claude 讀圖（需在 claude.ai 打開本頁）。請對照截圖把條款打進下方欄位。'});
 $('#ocrBtn').addEventListener('click',async()=>{if(!shotBlob||!sample)return;$('#ocrBtn').disabled=true;$('#ocrMsg').textContent='Claude 正在讀圖…';
@@ -572,7 +656,7 @@ $('#ocrBtn').addEventListener('click',async()=>{if(!shotBlob||!sample)return;$('
 $('#icsBtn').addEventListener('click',async()=>{if(!cur)return;const name=`取消提醒-${(cur.name||'訂閱').replace(/[\\/:*?"<>|\s]+/g,'_')}.ics`;
   if(dl){try{await dl.save({filename:name,data:ics()});$('#rMsg').textContent='已產生行事曆檔，打開它即可加入行事曆。';return}catch(e){}}
   try{await navigator.clipboard.writeText(ics());$('#rMsg').textContent='此處無法下載檔案，已把 .ics 內容複製到剪貼簿；也可以改用 Google 日曆連結。'}catch(e){$('#rMsg').textContent='此處無法下載檔案，請改用「用 Google 日曆新增」。'}});
-$('#saveBtn').addEventListener('click',()=>{if(!cur)return;const s=sched();mine=mine.filter(x=>!x.sample);mine.push({id:String(Date.now()),name:cur.name||'未命名服務',price:s.price,cycle:s.cy,charge:ymd(s.charge),latest:ymd(s.latest),risk:cur.risk,F:cur.F});store(mine);mineUI();$('#rMsg').textContent='已加入「我的訂閱」（範例列已移除）。'});
+$('#saveBtn').addEventListener('click',()=>{if(!cur)return;const s=sched();mine=mine.filter(x=>!x.sample);mine.push({id:String(Date.now()),name:cur.name||'未命名服務',price:s.price,cycle:s.cy,charge:ymd(s.charge),latest:ymd(s.latest),risk:cur.risk,F:cur.F});store(mine);mineUI();$('#rMsg').innerHTML='已加入<a href="#" id="toMine">我的訂閱</a>（範例列已移除）。';$('#toMine').onclick=e=>{e.preventDefault();view('mine')}});
 $('#mineBody').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;mine=mine.filter(x=>x.id!==b.dataset.del);store(mine);mineUI()});
 $('#cA').addEventListener('change',cmpUI);$('#cB').addEventListener('change',cmpUI);
 let ct=0;const saveC=()=>{cdraft={};for(const sd of['A','B'])cdraft[sd]={n:$('#c'+sd+'n').value,t:$('#c'+sd+'t').value};try{localStorage.setItem(CK,JSON.stringify(cdraft))}catch(e){}};
@@ -581,7 +665,7 @@ document.querySelectorAll('.ctxt').forEach(i=>i.addEventListener('change',async 
 for(const sd of['A','B'])if(cdraft[sd]){$('#c'+sd+'n').value=cdraft[sd].n||'';$('#c'+sd+'t').value=cdraft[sd].t||''}
 
 $('#rStart').value=ymd(addD(today(),-9));
-$('#preset').value='lib:netflix';loadPreset('lib:netflix');mineUI();
+loadPreset('lib:netflix');markTile('lib:netflix');mineUI();go(1);
 $('#cA').value=cdraft.A?.t?'custom':'lib:netflix';$('#cB').value=cdraft.B?.t?'custom':'lib:disney';cmpUI();
 
 (async()=>{if(!window.claude||!window.claude.use)return;

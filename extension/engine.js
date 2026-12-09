@@ -109,7 +109,7 @@ function analyze(text,name){
   if(s){const a0=amts(s)[0],amt=a0.n,w=s.slice(Math.max(0,a0.i-10),a0.e+12);const cy=/(每年|年費|年繳|\/\s*年|／年|一年|365\s*天)/.test(w)?'y':/(每季|季繳)/.test(w)?'q':/(每週|每周)/.test(w)?'w':/(每月|月費|月繳|每個月|\/\s*月|／月|30\s*天)/.test(w)?'m':/(每年|年費|年繳)/.test(s)?'y':/(每月|月費|月繳|每個月)/.test(s)?'m':'';X.price=amt;X.cycle=cy||'m';F.price=cy?E(`NT$${amt.toLocaleString()}／${CY[cy]}`,s):I(`NT$${amt.toLocaleString()}（沒寫週期，先當每月）`,s)}
   else F.price=M('條款沒寫金額，以結帳畫面為準');
   // renew
-  s=pick(/自動(續訂|續約|續費|扣款|更新|延長|收費)|(續訂|續約|延長|計費).{0,6}自動/,{pre:[[/(取消|終止)/,1],[/(訂閱|會員|方案)/,1]]});
+  s=pick(/自動(續訂|續約|續費|扣款|更新|延長|收費|轉為|轉成|升級為)|(續訂|續約|延長|計費).{0,6}自動/,{pre:[[/(取消|終止)/,1],[/(訂閱|會員|方案)/,1]]});
   if(s&&/(不會|不)自動(續|扣)/.test(s))F.renew=E('不會自動續訂',s);
   else if(s){F.renew=E('會自動續訂，沒取消就扣款',s);X.renew=1}
   else if((s=pick(/(續約|續訂|續費)/))){F.renew=I('可能會續訂：提到續約，但沒寫「自動」',s);X.renew=.6}
